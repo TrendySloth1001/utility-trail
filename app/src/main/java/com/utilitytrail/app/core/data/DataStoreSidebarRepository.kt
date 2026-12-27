@@ -60,6 +60,7 @@ class DataStoreSidebarRepository
                 preferences[Keys.IconSize] = settings.iconSize.key
                 preferences[Keys.Dim] = settings.dim.coerceIn(0f, 1f)
                 preferences[Keys.ArcSize] = settings.arcSize.key
+                preferences[Keys.ArcTiles] = settings.arcTiles
                 preferences[Keys.ArcTrack] = settings.arcTrack.key
                 preferences[Keys.Hud] = settings.showHud
                 preferences[Keys.Shortcuts] = settings.shortcuts.joinToString(SEPARATOR)
@@ -89,6 +90,7 @@ class DataStoreSidebarRepository
                 iconSize = IconSize.entries.find { it.key == this[Keys.IconSize] } ?: defaults.iconSize,
                 dim = this[Keys.Dim] ?: defaults.dim,
                 arcSize = ArcSize.entries.find { it.key == this[Keys.ArcSize] } ?: defaults.arcSize,
+                arcTiles = this[Keys.ArcTiles] ?: defaults.arcTiles,
                 arcTrack = ArcTrack.entries.find { it.key == this[Keys.ArcTrack] } ?: defaults.arcTrack,
                 showHud = this[Keys.Hud] ?: defaults.showHud,
                 shortcuts =
@@ -115,6 +117,7 @@ class DataStoreSidebarRepository
             val IconSize = stringPreferencesKey("sidebar_icon_size")
             val Dim = floatPreferencesKey("sidebar_dim")
             val ArcSize = stringPreferencesKey("sidebar_arc_size")
+            val ArcTiles = booleanPreferencesKey("sidebar_arc_tiles")
             val ArcTrack = stringPreferencesKey("sidebar_arc_track")
             val Hud = booleanPreferencesKey("sidebar_hud")
             val Shortcuts = stringPreferencesKey("sidebar_shortcuts")

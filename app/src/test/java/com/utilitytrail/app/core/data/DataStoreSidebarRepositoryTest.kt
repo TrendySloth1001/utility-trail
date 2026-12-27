@@ -115,6 +115,7 @@ class DataStoreSidebarRepositoryTest {
                     iconSize = IconSize.Large,
                     dim = 0.5f,
                     arcSize = ArcSize.Wide,
+                    arcTiles = true,
                     arcTrack = ArcTrack.Band,
                     handleStyle = HandleStyle.Tab,
                     handleSize = HandleSize.Large,

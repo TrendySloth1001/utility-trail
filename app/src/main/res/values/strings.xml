@@ -131,8 +131,11 @@
     <string name="arc_size">Reach</string>
     <string name="arc_compact">Compact</string>
     <string name="arc_wide">Wide</string>
-    <string name="arc_track">Behind the apps</string>
-    <string name="arc_track_none">Nothing</string>
+    <string name="arc_tiles">Icon background</string>
+    <string name="arc_tiles_off">None</string>
+    <string name="arc_tiles_on">Tile</string>
+    <string name="arc_track">Trail between apps</string>
+    <string name="arc_track_none">None</string>
     <string name="arc_track_dots">Dots</string>
     <string name="arc_track_band">Band</string>
     <string name="layout_slim">Slim</string>

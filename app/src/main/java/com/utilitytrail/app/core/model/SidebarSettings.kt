@@ -22,6 +22,8 @@ data class SidebarSettings(
     /** How much the screen darkens behind the open panel, from 0 to 1. */
     val dim: Float = 0.2f,
     val arcSize: ArcSize = ArcSize.Compact,
+    /** Puts each app in the arc on a tile in the panel's color. */
+    val arcTiles: Boolean = false,
     val arcTrack: ArcTrack = ArcTrack.Dots,
     /** Keeps live stats on screen while the panel is closed. */
     val showHud: Boolean = false,

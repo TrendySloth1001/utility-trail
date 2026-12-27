@@ -290,6 +290,14 @@ private fun ArcOptions(
             onSelect = { size -> onUpdate { it.copy(arcSize = size) } },
         )
     }
+    Option(R.string.arc_tiles) {
+        ChoiceRow(
+            options = listOf(false, true),
+            selected = settings.arcTiles,
+            label = { stringResource(if (it) R.string.arc_tiles_on else R.string.arc_tiles_off) },
+            onSelect = { tiles -> onUpdate { it.copy(arcTiles = tiles) } },
+        )
+    }
     Option(R.string.arc_track) {
         ChoiceRow(
             options = ArcTrack.entries,

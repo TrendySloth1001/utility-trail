@@ -31,9 +31,10 @@ object Sizes {
     val swatch = 32.dp
 
     /** From the middle of the arc to the middle of its apps, at the compact size. */
-    val arcRadius = 112.dp
-    val arcHub = 96.dp
-    val arcRing = 3.dp
+    val arcRadius = 84.dp
+    val arcHub = 68.dp
+    val arcIcon = 36.dp
+    val arcRing = 2.dp
     val arcDot = 3.dp
     val chipPadding = 12.dp
     val chipIcon = 18.dp

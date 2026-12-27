@@ -172,16 +172,17 @@ internal fun arcMetrics(
     density: Density,
 ): ArcMetrics =
     with(density) {
-        val icon = Sizes.appIconSmall * settings.iconSize.scale
-        val tile = icon + Spacing.medium
+        val slot = Sizes.arcIcon * settings.iconSize.scale + Spacing.small
+        // On a tile the icon gives up some room for the tile's edge.
+        val icon = slot - if (settings.arcTiles) Spacing.medium else Spacing.small
         ArcMetrics(
             icon = icon,
-            tile = tile,
+            tile = slot,
             hub = Sizes.arcHub,
             radius = (Sizes.arcRadius * settings.arcSize.scale).toPx(),
             margin = Spacing.small.toPx(),
             count = count.coerceAtLeast(1),
-            tilePixels = tile.toPx(),
+            tilePixels = slot.toPx(),
         )
     }
 
@@ -205,7 +206,9 @@ internal fun ArcFan(
         ArcTrackDrawing(settings, metrics, center, onLeft, rotation, hubProgress)
         if (apps != null && apps.isEmpty()) {
             val progress = tileProgress(0)
-            ArcTile(settings, metrics, onLeft, center, angle = { 0f }, progress = progress, onClick = onAddApps) {
+            ArcTile(settings.copy(arcTiles = true), metrics, onLeft, center, angle = {
+                0f
+            }, progress = progress, onClick = onAddApps) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = stringResource(R.string.sidebar_choose_apps),
@@ -293,7 +296,9 @@ private fun ArcTile(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
+    val colors = MaterialTheme.colorScheme
+    // Round without a tile, so the press effect matches the icon.
+    val shape = if (settings.arcTiles) MaterialTheme.shapes.medium else CircleShape
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -311,9 +316,15 @@ private fun ArcTile(
                     scaleY = scaleX
                 }.size(metrics.tile)
                 .clip(shape)
-                .background(panelColor(settings).copy(alpha = settings.panelOpacity))
-                .border(Sizes.divider, MaterialTheme.colorScheme.onSurface.copy(alpha = TILE_EDGE_OPACITY), shape)
-                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+                .then(
+                    if (settings.arcTiles) {
+                        Modifier
+                            .background(panelColor(settings).copy(alpha = settings.panelOpacity))
+                            .border(Sizes.divider, colors.onSurface.copy(alpha = TILE_EDGE_OPACITY), shape)
+                    } else {
+                        Modifier
+                    },
+                ).then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .then(modifier),
     ) {
         content()
@@ -359,7 +370,7 @@ private fun ArcHub(
             painter = painterResource(R.drawable.ic_expand),
             contentDescription = stringResource(R.string.panel_expand),
             tint = colors.onSurface,
-            modifier = Modifier.absoluteOffset(x = shift).size(Sizes.icon),
+            modifier = Modifier.absoluteOffset(x = shift).size(Sizes.chipIcon),
         )
     }
 }

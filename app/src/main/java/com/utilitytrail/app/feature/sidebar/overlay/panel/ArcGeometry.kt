@@ -74,6 +74,6 @@ internal class ArcGeometry(
         private const val FADE = 14f
         private const val WIDEST_STEP = 48f
         private const val COVER = 0.62f
-        private const val SPACING = 1.16f
+        private const val SPACING = 1.1f
     }
 }
