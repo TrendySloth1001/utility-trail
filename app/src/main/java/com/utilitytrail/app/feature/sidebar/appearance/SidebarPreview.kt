@@ -145,7 +145,7 @@ private fun ArcPreview(
                         y = constraints.maxHeight / 2f,
                     ),
                 apps = apps,
-                rotation = { metrics.geometry.maxRotation },
+                rotation = { metrics.geometry.start },
                 hubProgress = { 1f },
                 tileProgress = { { 1f } },
             )

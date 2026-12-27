@@ -117,6 +117,7 @@ class DataStoreSidebarRepositoryTest {
                     arcSize = ArcSize.Wide,
                     arcTiles = true,
                     arcTrack = ArcTrack.Band,
+                    arcHaptics = false,
                     handleStyle = HandleStyle.Tab,
                     handleSize = HandleSize.Large,
                     handleOpacity = 0.3f,

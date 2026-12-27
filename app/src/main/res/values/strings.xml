@@ -127,7 +127,7 @@
     <string name="layout_full">Full</string>
     <string name="layout_full_body">Apps, controls, stats and clipboard in tabs</string>
     <string name="layout_arc">Arc</string>
-    <string name="layout_arc_body">Your apps fan out around the handle. Swipe up or down to turn them, or tap the middle for the full panel.</string>
+    <string name="layout_arc_body">Your apps fan out around the handle. Spin them like a dial, or tap the middle for the full panel.</string>
     <string name="arc_size">Reach</string>
     <string name="arc_compact">Compact</string>
     <string name="arc_wide">Wide</string>
@@ -138,6 +138,9 @@
     <string name="arc_track_none">None</string>
     <string name="arc_track_dots">Dots</string>
     <string name="arc_track_band">Band</string>
+    <string name="arc_haptics">Clicks while turning</string>
+    <string name="arc_haptics_off">Off</string>
+    <string name="arc_haptics_on">On</string>
     <string name="layout_slim">Slim</string>
     <string name="layout_slim_body">Just your apps in one thin column. The three dots open the rest.</string>
 

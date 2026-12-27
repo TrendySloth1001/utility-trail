@@ -5,14 +5,17 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
  * Spreads [count] tiles over the half circle that faces the screen. Angles are in degrees: 0 points inward, negative is
- * up. If the tiles don't fit, the fan turns like a dial. [radius] and [tile] share any one unit.
+ * up. The fan is the visible part of an endless wheel: tiles that leave at one end come back at the other. [radius] and
+ * [tile] share any one unit.
  */
 internal class ArcGeometry(
     private val count: Int,
@@ -22,7 +25,8 @@ internal class ArcGeometry(
     /** The outermost angle a tile rests at: as far as it goes without touching the edge the fan opens from. */
     private val reach: Float = min(WIDEST_REACH, acos(min(1f, tile * EDGE_SPACING / radius)) * DEGREES)
 
-    private val step: Float =
+    /** The angle from one tile to the next. */
+    val step: Float =
         if (count < 2) {
             0f
         } else {
@@ -31,16 +35,34 @@ internal class ArcGeometry(
         }
     private val halfSpan = step * (count - 1).coerceAtLeast(0) / 2
 
-    /** How far the fan can turn either way. 0 if everything fits. */
-    val maxRotation: Float = max(0f, halfSpan - reach)
+    /** Places on the whole wheel. Some stay empty if there are too few tiles to go around out of sight. */
+    private val places: Int = if (count < 2) 1 else max(count, ceil(2 * (reach + FADE) / step).toInt())
+
+    val canTurn: Boolean = count > 1
+
+    /** The rotation it opens at: centered if everything fits, otherwise with the first tile at the top. */
+    val start: Float = max(0f, halfSpan - reach)
 
     /** Half the height the fan takes up. */
-    val halfHeight: Float = radius * sin(min(halfSpan, reach) / DEGREES) + tile / 2
+    val halfHeight: Float = radius * sin((if (canTurn) reach else 0f) / DEGREES) + tile / 2
 
     fun angle(
         index: Int,
         rotation: Float,
-    ): Float = index * step - halfSpan + rotation
+    ): Float {
+        val angle = index * step - halfSpan + rotation
+        if (!canTurn) return angle
+        val turn = places * step
+        return (angle + turn / 2).mod(turn) - turn / 2
+    }
+
+    /** How many tiles [rotation] is away from [start], rounded. */
+    fun stop(rotation: Float): Int = if (canTurn) ((rotation - start) / step).roundToInt() else 0
+
+    fun nearestStop(rotation: Float): Float = start + stop(rotation) * step
+
+    /** Whether the wheel at this [stop] looks the way it opened. */
+    fun isStart(stop: Int): Boolean = stop.mod(places) == 0
 
     /** 1 within reach, fading to 0 for tiles that turn out of view. */
     fun visibility(angle: Float): Float = 1f - ((abs(angle) - reach) / FADE).coerceIn(0f, 1f)

@@ -41,7 +41,7 @@ Made for Nothing phones, in the Nothing spirit. Free, open source, and with no i
 
 - **Floating apps.** Tap an app in the sidebar and it opens in a floating window over your game. Minimize it when you're
   done; the game stays open behind it.
-- **Three layouts.** *Arc* fans your apps out around the handle, *Slim* is one thin column, and *Full* has everything in
+- **Three layouts.** *Arc* fans your apps out around the handle and spins like a dial, with a haptic click for each app, *Slim* is one thin column, and *Full* has everything in
   tabs. The button in the middle of the arc opens the full panel.
 - **Put it anywhere.** Hold the handle and drag it. It glides to the nearest edge, or stays exactly where you let go.
 - **Quick controls.** Volume, brightness, mute, Do Not Disturb, rotation lock, keep awake, flashlight, timer and music.

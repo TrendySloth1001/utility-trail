@@ -25,6 +25,8 @@ data class SidebarSettings(
     /** Puts each app in the arc on a tile in the panel's color. */
     val arcTiles: Boolean = false,
     val arcTrack: ArcTrack = ArcTrack.Dots,
+    /** Clicks for each app that passes while the arc turns. */
+    val arcHaptics: Boolean = true,
     /** Keeps live stats on screen while the panel is closed. */
     val showHud: Boolean = false,
     /** Package names in the order they appear in the panel. */

@@ -62,6 +62,7 @@ class DataStoreSidebarRepository
                 preferences[Keys.ArcSize] = settings.arcSize.key
                 preferences[Keys.ArcTiles] = settings.arcTiles
                 preferences[Keys.ArcTrack] = settings.arcTrack.key
+                preferences[Keys.ArcHaptics] = settings.arcHaptics
                 preferences[Keys.Hud] = settings.showHud
                 preferences[Keys.Shortcuts] = settings.shortcuts.joinToString(SEPARATOR)
                 preferences[Keys.AddedGames] = settings.addedGames
@@ -92,6 +93,7 @@ class DataStoreSidebarRepository
                 arcSize = ArcSize.entries.find { it.key == this[Keys.ArcSize] } ?: defaults.arcSize,
                 arcTiles = this[Keys.ArcTiles] ?: defaults.arcTiles,
                 arcTrack = ArcTrack.entries.find { it.key == this[Keys.ArcTrack] } ?: defaults.arcTrack,
+                arcHaptics = this[Keys.ArcHaptics] ?: defaults.arcHaptics,
                 showHud = this[Keys.Hud] ?: defaults.showHud,
                 shortcuts =
                     this[Keys.Shortcuts]?.split(SEPARATOR)?.filter { it.isNotEmpty() } ?: defaults.shortcuts,
@@ -119,6 +121,7 @@ class DataStoreSidebarRepository
             val ArcSize = stringPreferencesKey("sidebar_arc_size")
             val ArcTiles = booleanPreferencesKey("sidebar_arc_tiles")
             val ArcTrack = stringPreferencesKey("sidebar_arc_track")
+            val ArcHaptics = booleanPreferencesKey("sidebar_arc_haptics")
             val Hud = booleanPreferencesKey("sidebar_hud")
             val Shortcuts = stringPreferencesKey("sidebar_shortcuts")
             val AddedGames = stringSetPreferencesKey("sidebar_added_games")

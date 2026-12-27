@@ -314,6 +314,14 @@ private fun ArcOptions(
             onSelect = { track -> onUpdate { it.copy(arcTrack = track) } },
         )
     }
+    Option(R.string.arc_haptics) {
+        ChoiceRow(
+            options = listOf(false, true),
+            selected = settings.arcHaptics,
+            label = { stringResource(if (it) R.string.arc_haptics_on else R.string.arc_haptics_off) },
+            onSelect = { haptics -> onUpdate { it.copy(arcHaptics = haptics) } },
+        )
+    }
 }
 
 @Composable

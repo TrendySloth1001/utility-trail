@@ -1,21 +1,15 @@
 package com.utilitytrail.app.feature.sidebar.overlay.panel
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
@@ -66,6 +60,7 @@ import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.core.model.SidebarSide
 import com.utilitytrail.app.feature.sidebar.overlay.HandleGeometry
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -91,10 +86,10 @@ internal fun ArcPanel(
         val density = LocalDensity.current
         val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val metrics = arcMetrics(settings, apps.orEmpty().size, density)
-        val rotation = remember(metrics.geometry.maxRotation) { Animatable(metrics.geometry.maxRotation) }
-        val turn = { degrees: Float ->
-            (rotation.value + degrees).coerceIn(-metrics.geometry.maxRotation, metrics.geometry.maxRotation)
-        }
+        val onLeft = settings.side == SidebarSide.Left
+        val center = metrics.fit(HandleGeometry(screen, density.density).center(settings), screen)
+        val dial = remember(apps?.size, metrics.radius, metrics.tile) { ArcDial(metrics.geometry, scope) }
+        DialClicks(dial, enabled = settings.arcHaptics)
 
         Box(
             contentAlignment = AbsoluteAlignment.TopLeft,
@@ -107,26 +102,14 @@ internal fun ArcPanel(
                         indication = null,
                         onClickLabel = stringResource(R.string.sidebar_close),
                         onClick = actions.close,
-                    ).draggable(
-                        enabled = metrics.geometry.maxRotation > 0f,
-                        orientation = Orientation.Vertical,
-                        state =
-                            rememberDraggableState { delta ->
-                                scope.launch { rotation.snapTo(turn(delta / metrics.radius * ArcGeometry.DEGREES)) }
-                            },
-                        onDragStopped = { velocity ->
-                            val glide = velocity * GLIDE_SECONDS / metrics.radius * ArcGeometry.DEGREES
-                            rotation.animateTo(turn(glide), spring(stiffness = Spring.StiffnessLow))
-                        },
-                    ),
+                    ).turnsDial(dial, center, onLeft, metrics.radius),
         ) {
             ArcFan(
                 settings = settings,
                 metrics = metrics,
-                center =
-                    metrics.fit(HandleGeometry(screen, density.density).center(settings), screen),
+                center = center,
                 apps = apps,
-                rotation = { rotation.value },
+                rotation = { dial.rotation },
                 hubProgress = { hub * (1 - expansion()) },
                 tileProgress = { index ->
                     val progress by transition.animateFloat(
@@ -270,14 +253,18 @@ private fun ArcTrackDrawing(
                 style = Stroke(width = metrics.tile.toPx() + Spacing.medium.toPx(), cap = StrokeCap.Round),
             )
         } else {
-            for (angle in -TRACK_REACH..TRACK_REACH step TRACK_STEP) {
+            // The dots turn with the apps, fading in at one end and out at the other.
+            val turned = rotation().mod(TRACK_STEP.toFloat())
+            for (place in -TRACK_REACH - TRACK_STEP..TRACK_REACH step TRACK_STEP) {
+                val angle = place + turned
                 // Tiles are see-through, so dots under them would show.
-                if (metrics.geometry.isCovered(angle.toFloat(), rotation())) continue
+                if (metrics.geometry.isCovered(angle, rotation())) continue
+                val fade = ((TRACK_REACH + TRACK_STEP - abs(angle)) / TRACK_STEP).coerceIn(0f, 1f)
                 drawCircle(
                     color = dots,
-                    alpha = shown * TRACK_OPACITY,
+                    alpha = shown * fade * TRACK_OPACITY,
                     radius = Sizes.arcDot.toPx() / 2,
-                    center = center + metrics.geometry.position(angle.toFloat(), onLeft, radius),
+                    center = center + metrics.geometry.position(angle, onLeft, radius),
                 )
             }
         }
@@ -395,7 +382,6 @@ private const val OPEN_MILLIS = 300
 private const val CLOSE_MILLIS = 150
 private const val STAGGER_MILLIS = 28
 private const val MAX_STAGGERED = 6
-private const val GLIDE_SECONDS = 0.15f
 private const val SMALLEST_TILE = 0.4f
 private const val TILE_EDGE_OPACITY = 0.12f
 private const val BAND_OPACITY = 0.7f
