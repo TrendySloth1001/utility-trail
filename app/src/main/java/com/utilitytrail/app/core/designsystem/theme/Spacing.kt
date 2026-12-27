@@ -18,6 +18,7 @@ object Sizes {
     val contentMaxWidth = 600.dp
     val listItemMinHeight = 64.dp
     val leadingIcon = 40.dp
+    val avatar = 64.dp
     val icon = 20.dp
     val divider = 1.dp
     val appIconMini = 24.dp

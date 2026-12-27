@@ -197,4 +197,13 @@
     <string name="settings_private">Private by design</string>
     <string name="settings_private_body">Works offline. No internet permission, accounts, ads or tracking.</string>
     <string name="settings_version">Version</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_source_body">Free and open source on GitHub</string>
+    <string name="settings_feedback">Send feedback</string>
+    <string name="settings_feedback_body">Report a problem or suggest an idea</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_open_profile">Open GitHub profile</string>
+    <string name="developer_name" translatable="false">Nikhil Kumawat</string>
+    <string name="developer_handle" translatable="false">\@TrendySloth1001</string>
+    <string name="developer_bio">Most of my time goes into rethinking the flow a user actually takes through a product rather than the one we assumed.</string>
 </resources>

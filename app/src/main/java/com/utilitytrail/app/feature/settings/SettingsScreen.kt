@@ -1,16 +1,25 @@
 package com.utilitytrail.app.feature.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,11 +35,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.utilitytrail.app.BuildConfig
@@ -48,6 +61,7 @@ import com.utilitytrail.app.core.designsystem.theme.Sizes
 import com.utilitytrail.app.core.designsystem.theme.Spacing
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
 import com.utilitytrail.app.core.designsystem.theme.numeric
+import com.utilitytrail.app.core.designsystem.theme.numericSmall
 import com.utilitytrail.app.core.designsystem.theme.supportsDynamicColor
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
@@ -58,6 +72,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     SettingsScreen(
@@ -65,6 +80,7 @@ fun SettingsRoute(
         showDynamicColor = supportsDynamicColor,
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
+        onOpenLink = context::openInBrowser,
         onBack = onBack,
         modifier = modifier,
     )
@@ -76,6 +92,7 @@ fun SettingsScreen(
     showDynamicColor: Boolean,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
+    onOpenLink: (url: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,11 +140,106 @@ fun SettingsScreen(
                         },
                         leading = { LeadingIcon(R.drawable.ic_layers) },
                     )
+                    TileDivider()
+                    LinkRow(
+                        icon = R.drawable.ic_code,
+                        title = stringResource(R.string.settings_source),
+                        body = stringResource(R.string.settings_source_body),
+                        onClick = { onOpenLink(PROJECT_URL) },
+                    )
+                    TileDivider()
+                    LinkRow(
+                        icon = R.drawable.ic_feedback,
+                        title = stringResource(R.string.settings_feedback),
+                        body = stringResource(R.string.settings_feedback_body),
+                        onClick = { onOpenLink("$PROJECT_URL/issues") },
+                    )
                 }
+                SectionLabel(stringResource(R.string.settings_developer))
+                DeveloperTile(onClick = { onOpenLink(DEVELOPER_URL) })
             }
         }
     }
 }
+
+@Composable
+private fun DeveloperTile(onClick: () -> Unit) {
+    Tile {
+        Column(
+            modifier =
+                Modifier
+                    .clickable(onClickLabel = stringResource(R.string.settings_open_profile), onClick = onClick)
+                    .padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.developer),
+                    contentDescription = null,
+                    modifier = Modifier.size(Sizes.avatar).clip(CircleShape),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.developer_name),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.developer_handle),
+                        style = MaterialTheme.typography.numericSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OpensBrowser()
+            }
+            Text(
+                text = stringResource(R.string.developer_bio),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(
+    @DrawableRes icon: Int,
+    title: String,
+    body: String,
+    onClick: () -> Unit,
+) {
+    TileRow(
+        title = title,
+        body = body,
+        leading = { LeadingIcon(icon) },
+        trailing = { OpensBrowser() },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun OpensBrowser() {
+    Icon(
+        painter = painterResource(R.drawable.ic_open_link),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(Sizes.icon),
+    )
+}
+
+/** The app itself has no internet access, so links open in the browser. */
+private fun Context.openInBrowser(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        // No browser on this device.
+    }
+}
+
+private const val DEVELOPER_URL = "https://github.com/TrendySloth1001"
+private const val PROJECT_URL = "$DEVELOPER_URL/utility-trail"
 
 @get:StringRes
 private val ThemeMode.label: Int
@@ -147,6 +259,7 @@ private fun SettingsScreenPreview() {
             showDynamicColor = true,
             onThemeModeChange = {},
             onDynamicColorChange = {},
+            onOpenLink = {},
             onBack = {},
         )
     }
