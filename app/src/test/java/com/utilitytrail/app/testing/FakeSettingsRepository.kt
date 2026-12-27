@@ -1,0 +1,19 @@
+package com.utilitytrail.app.testing
+
+import com.utilitytrail.app.core.data.SettingsRepository
+import com.utilitytrail.app.core.model.AppSettings
+import com.utilitytrail.app.core.model.ThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+class FakeSettingsRepository : SettingsRepository {
+    override val settings = MutableStateFlow(AppSettings())
+
+    override suspend fun setThemeMode(themeMode: ThemeMode) {
+        settings.update { it.copy(themeMode = themeMode) }
+    }
+
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        settings.update { it.copy(dynamicColor = enabled) }
+    }
+}
