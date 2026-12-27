@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="96" alt="">
+<img src="docs/images/banner.png" alt="Utility Trail. Your apps, over your game">
 
 # Utility Trail
 
@@ -8,12 +8,16 @@
 
 Made for Nothing phones, in the Nothing spirit. Free, open source, and with no internet access at all.
 
+**We don't collect or forward your data.** Nothing leaves your phone.
+
 [![CI](https://github.com/TrendySloth1001/utility-trail/actions/workflows/ci.yml/badge.svg)](https://github.com/TrendySloth1001/utility-trail/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE)
 
 ### [Download the APK](https://github.com/TrendySloth1001/utility-trail/releases/latest)
 
 </div>
+
+<img src="docs/images/tour.png" alt="Your apps over your game. Put it where you want it. No need to pause. See when it heats up. What's yours stays yours.">
 
 <div align="center">
 
@@ -86,8 +90,9 @@ computer you can use [Shizuku](https://shizuku.rikka.app/) instead. This part is
 
 ## Privacy
 
-There is no internet permission, so nothing can leave your phone. No accounts, no ads, no tracking. The
-[privacy policy](docs/privacy-policy.md) lists every permission and why it's there.
+**We don't collect, upload, sell, share or forward any data.** The app has no internet permission, so it can't. There are
+no accounts, ads or trackers, and what you save stays on your phone until you uninstall. The full
+[privacy policy](docs/privacy-policy.md) lists every permission and why it's there. It's in the app too, under Settings.
 
 ## What it won't do
 

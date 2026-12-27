@@ -10,4 +10,6 @@ interface SettingsRepository {
     suspend fun setThemeMode(themeMode: ThemeMode)
 
     suspend fun setDynamicColor(enabled: Boolean)
+
+    suspend fun setIntroSeen()
 }

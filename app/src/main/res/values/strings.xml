@@ -194,8 +194,10 @@
     <string name="settings_dynamic_color">Wallpaper colors</string>
     <string name="settings_dynamic_color_body">Match your phone\'s color palette</string>
     <string name="settings_about">About</string>
-    <string name="settings_private">Private by design</string>
-    <string name="settings_private_body">Works offline. No internet permission, accounts, ads or tracking.</string>
+    <string name="settings_private">Privacy policy</string>
+    <string name="settings_private_body">We don\'t collect or forward your data</string>
+    <string name="settings_intro">Introduction</string>
+    <string name="settings_intro_body">See what the sidebar can do</string>
     <string name="settings_version">Version</string>
     <string name="settings_source">Source code</string>
     <string name="settings_source_body">Free and open source on GitHub</string>
@@ -206,4 +208,57 @@
     <string name="developer_name" translatable="false">Nikhil Kumawat</string>
     <string name="developer_handle" translatable="false">\@TrendySloth1001</string>
     <string name="developer_bio">Most of my time goes into rethinking the flow a user actually takes through a product rather than the one we assumed.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_apps">Your apps,\nover your game</string>
+    <string name="onboarding_apps_body">Reply without leaving the match</string>
+    <string name="onboarding_anywhere">Put it where\nyou want it</string>
+    <string name="onboarding_anywhere_body">Hold the handle, drag it, let go</string>
+    <string name="onboarding_controls">No need\nto pause</string>
+    <string name="onboarding_controls_body">Sound, light and focus, one swipe away</string>
+    <string name="onboarding_stats">See when\nit heats up</string>
+    <string name="onboarding_stats_body">Live stats while you play</string>
+    <string name="onboarding_privacy">What\'s yours\nstays yours</string>
+    <string name="onboarding_privacy_body">We don\'t collect or forward your data</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_page">Page %1$d of %2$d</string>
+    <string name="demo_chat_1">One more race?</string>
+    <string name="demo_chat_2">Two minutes, last lap</string>
+    <string name="demo_data_sent">Data sent from your phone</string>
+    <string name="demo_zero_bytes">0 B</string>
+    <string name="demo_data_sent_body">The app has no internet permission, so it can\'t send any.</string>
+
+    <!-- Privacy policy; keep in step with docs/privacy-policy.md -->
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_headline">We don\'t collect your data</string>
+    <string name="privacy_summary">Utility Trail doesn\'t collect, upload, sell, share or forward anything about you or your phone. It has no internet permission, so it can\'t. There are no accounts, ads or trackers.</string>
+    <string name="privacy_no_internet">No internet permission</string>
+    <string name="privacy_no_account">No account</string>
+    <string name="privacy_no_ads">No ads</string>
+    <string name="privacy_no_tracking">No tracking</string>
+    <string name="privacy_on_phone">Kept only on your phone</string>
+    <string name="privacy_settings">Your settings</string>
+    <string name="privacy_settings_body">How the sidebar looks, your shortcuts and your list of games</string>
+    <string name="privacy_clips">Texts you save</string>
+    <string name="privacy_clips_body">The clipboard is read only when you tap \"Save copied text\". Text marked as sensitive, such as a password, isn\'t saved.</string>
+    <string name="privacy_delete">Deleting it</string>
+    <string name="privacy_delete_body">All of it is left out of backups and removed when you uninstall the app.</string>
+    <string name="privacy_permissions">What each access is for</string>
+    <string name="privacy_overlay_body">Shows the sidebar on top of other apps. It doesn\'t read what they show.</string>
+    <string name="privacy_usage_body">Tells when a game is open. Nothing about your usage is stored.</string>
+    <string name="privacy_dnd">Do Not Disturb access</string>
+    <string name="privacy_dnd_body">Optional. Lets you switch it from the sidebar.</string>
+    <string name="privacy_app_list">Your installed apps</string>
+    <string name="privacy_app_list_body">Listed on your phone so you can pick shortcuts and games</string>
+    <string name="privacy_background">Running in the background</string>
+    <string name="privacy_background_body">Keeps the sidebar ready while it\'s on, also after a restart</string>
+    <string name="privacy_fps_body">Optional, and only if you set it up. Reads which windows are drawing and when.</string>
+    <string name="privacy_more">Good to know</string>
+    <string name="privacy_links">Links</string>
+    <string name="privacy_links_body">Links such as GitHub open in your browser, where that site\'s own policy applies.</string>
+    <string name="privacy_changes">Changes and questions</string>
+    <string name="privacy_changes_body">Changes to this policy are public in the project on GitHub. You can ask questions there too.</string>
+    <string name="privacy_date">Last updated December 27, 2026</string>
 </resources>

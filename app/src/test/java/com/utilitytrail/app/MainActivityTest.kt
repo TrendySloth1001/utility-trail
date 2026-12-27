@@ -20,6 +20,8 @@ class MainActivityTest {
 
     @Test
     fun changesSettingsAndReturnsHome() {
+        waitForText("Your apps,\nover your game")
+        composeRule.onNodeWithText("Skip").performClick()
         waitForText("Sidebar")
 
         composeRule.onNodeWithContentDescription("Settings").performClick()
@@ -38,6 +40,18 @@ class MainActivityTest {
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         waitForText("Sidebar")
+    }
+
+    @Test
+    fun `keeps the page when returning from the privacy policy`() {
+        waitForText("Next")
+        repeat(4) { composeRule.onNodeWithText("Next").performClick() }
+        composeRule.onNodeWithText("Privacy policy").performClick()
+        waitForText("We don't collect your data")
+
+        composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+        waitForText("Get started")
     }
 
     private fun waitForText(text: String) =

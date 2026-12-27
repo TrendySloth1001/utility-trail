@@ -64,4 +64,14 @@ class DataStoreSettingsRepositoryTest {
 
             assertThat(settings.themeMode).isEqualTo(ThemeMode.System)
         }
+
+    @Test
+    fun `remembers that the introduction was seen`() =
+        runTest {
+            val repository = DataStoreSettingsRepository(createDataStore())
+
+            repository.setIntroSeen()
+
+            assertThat(repository.settings.first().introSeen).isTrue()
+        }
 }

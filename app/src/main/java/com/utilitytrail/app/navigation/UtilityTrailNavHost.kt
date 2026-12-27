@@ -1,18 +1,27 @@
 package com.utilitytrail.app.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.utilitytrail.app.feature.home.HomeRoute
+import com.utilitytrail.app.feature.onboarding.OnboardingRoute
+import com.utilitytrail.app.feature.privacy.PrivacyScreen
 import com.utilitytrail.app.feature.settings.SettingsRoute
 import com.utilitytrail.app.feature.sidebar.appearance.AppearanceRoute
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateRoute
 import com.utilitytrail.app.feature.sidebar.picker.GamesRoute
 import com.utilitytrail.app.feature.sidebar.picker.ShortcutsRoute
 import kotlinx.serialization.Serializable
+
+@Serializable
+data object Onboarding
+
+@Serializable
+data object PrivacyPolicy
 
 @Serializable
 data object Home
@@ -33,10 +42,19 @@ data object Appearance
 data object FrameRate
 
 @Composable
-fun UtilityTrailNavHost(modifier: Modifier = Modifier) {
+fun UtilityTrailNavHost(
+    showIntro: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
+    // Decided once: finishing the introduction must not swap the graph while it navigates.
+    val startsWithIntro = rememberSaveable { showIntro }
 
-    NavHost(navController = navController, startDestination = Home, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = if (startsWithIntro) Onboarding else Home,
+        modifier = modifier,
+    ) {
         // dropUnlessResumed ignores repeat taps while a transition is running.
         composable<Home> {
             HomeRoute(
@@ -47,8 +65,27 @@ fun UtilityTrailNavHost(modifier: Modifier = Modifier) {
                 onOpenFrameRate = dropUnlessResumed { navController.navigate(FrameRate) },
             )
         }
+        composable<Onboarding> {
+            OnboardingRoute(
+                onFinish =
+                    dropUnlessResumed {
+                        // Opened again from the settings, it goes back there.
+                        if (navController.previousBackStackEntry == null || !navController.popBackStack()) {
+                            navController.navigate(Home) { popUpTo<Onboarding> { inclusive = true } }
+                        }
+                    },
+                onOpenPrivacyPolicy = dropUnlessResumed { navController.navigate(PrivacyPolicy) },
+            )
+        }
+        composable<PrivacyPolicy> {
+            PrivacyScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+        }
         composable<Settings> {
-            SettingsRoute(onBack = dropUnlessResumed { navController.popBackStack() })
+            SettingsRoute(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenPrivacyPolicy = dropUnlessResumed { navController.navigate(PrivacyPolicy) },
+                onOpenIntro = dropUnlessResumed { navController.navigate(Onboarding) },
+            )
         }
         composable<Shortcuts> {
             ShortcutsRoute(onBack = dropUnlessResumed { navController.popBackStack() })

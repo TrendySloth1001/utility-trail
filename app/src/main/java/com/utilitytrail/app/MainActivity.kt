@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
             }
 
             UtilityTrailTheme(darkTheme = darkTheme, dynamicColor = settings.dynamicColor) {
-                UtilityTrailNavHost()
+                UtilityTrailNavHost(showIntro = !settings.introSeen)
             }
         }
     }

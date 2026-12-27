@@ -16,4 +16,8 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setDynamicColor(enabled: Boolean) {
         settings.update { it.copy(dynamicColor = enabled) }
     }
+
+    override suspend fun setIntroSeen() {
+        settings.update { it.copy(introSeen = true) }
+    }
 }

@@ -51,6 +51,7 @@ import com.utilitytrail.app.R
 import com.utilitytrail.app.core.designsystem.component.AppScaffold
 import com.utilitytrail.app.core.designsystem.component.ChoiceRow
 import com.utilitytrail.app.core.designsystem.component.LeadingIcon
+import com.utilitytrail.app.core.designsystem.component.RowChevron
 import com.utilitytrail.app.core.designsystem.component.RowSwitch
 import com.utilitytrail.app.core.designsystem.component.ScreenColumn
 import com.utilitytrail.app.core.designsystem.component.SectionLabel
@@ -69,6 +70,8 @@ import com.utilitytrail.app.core.model.ThemeMode
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenIntro: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -81,6 +84,8 @@ fun SettingsRoute(
         onThemeModeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
         onOpenLink = context::openInBrowser,
+        onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+        onOpenIntro = onOpenIntro,
         onBack = onBack,
         modifier = modifier,
     )
@@ -93,6 +98,8 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenLink: (url: String) -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onOpenIntro: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -127,6 +134,16 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_private),
                         body = stringResource(R.string.settings_private_body),
                         leading = { LeadingIcon(R.drawable.ic_lock) },
+                        trailing = { RowChevron() },
+                        modifier = Modifier.clickable(onClick = onOpenPrivacyPolicy),
+                    )
+                    TileDivider()
+                    TileRow(
+                        title = stringResource(R.string.settings_intro),
+                        body = stringResource(R.string.settings_intro_body),
+                        leading = { LeadingIcon(R.drawable.ic_sidebar) },
+                        trailing = { RowChevron() },
+                        modifier = Modifier.clickable(onClick = onOpenIntro),
                     )
                     TileDivider()
                     TileRow(
@@ -260,6 +277,8 @@ private fun SettingsScreenPreview() {
             onThemeModeChange = {},
             onDynamicColorChange = {},
             onOpenLink = {},
+            onOpenPrivacyPolicy = {},
+            onOpenIntro = {},
             onBack = {},
         )
     }

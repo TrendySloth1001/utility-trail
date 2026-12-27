@@ -45,5 +45,6 @@ object Sizes {
     val sparklineStroke = 1.5.dp
     val sparklineDot = 5.dp
     val statValueWidth = 64.dp
+    val pageDot = 6.dp
     val liveDot = 8.dp
 }

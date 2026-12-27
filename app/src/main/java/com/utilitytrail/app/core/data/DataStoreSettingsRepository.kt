@@ -33,18 +33,24 @@ class DataStoreSettingsRepository
             dataStore.edit { it[Keys.DynamicColor] = enabled }
         }
 
+        override suspend fun setIntroSeen() {
+            dataStore.edit { it[Keys.IntroSeen] = true }
+        }
+
         private fun Preferences.toAppSettings(): AppSettings {
             val defaults = AppSettings()
             return AppSettings(
                 themeMode =
                     ThemeMode.entries.find { it.storedValue == this[Keys.ThemeMode] } ?: defaults.themeMode,
                 dynamicColor = this[Keys.DynamicColor] ?: defaults.dynamicColor,
+                introSeen = this[Keys.IntroSeen] ?: defaults.introSeen,
             )
         }
 
         private object Keys {
             val ThemeMode = stringPreferencesKey("theme_mode")
             val DynamicColor = booleanPreferencesKey("dynamic_color")
+            val IntroSeen = booleanPreferencesKey("intro_seen")
         }
     }
 
