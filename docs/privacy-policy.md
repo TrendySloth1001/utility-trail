@@ -33,6 +33,7 @@ All of it is left out of cloud backups and device transfers, and is removed when
 
 Only the edition from GitHub has this. It asks GitHub for the latest release when you open the Updates screen, or once a
 day if you turn on automatic checks, which are off by default. It downloads a release only when you tap "Update now".
+If you choose "Never online" there, the app makes no connections at all and updates go through your browser.
 GitHub sees your IP address, like any site you visit, under
 [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 The app sends nothing else about you or your phone, not even its model.

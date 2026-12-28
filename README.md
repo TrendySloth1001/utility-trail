@@ -62,7 +62,8 @@ It shows only in games, or everywhere if you prefer.
    to know when a game is open.
 3. Turn on **Sidebar** and start a game.
 
-From version 0.4.0 the app can update itself: **Settings > Version**. It checks each download against the checksum GitHub
+From version 0.4.0 the app can update itself: **Settings > Version**. You can also download each update in your browser, or
+choose **Never online** so the app makes no connections at all. It checks each download against the checksum GitHub
 publishes, and Android installs it only if it is signed with the same key.
 
 If Android says "Restricted setting" when you allow access, open the app's *App info* page, tap ⋮ and choose *Allow

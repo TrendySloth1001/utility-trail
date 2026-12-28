@@ -3,6 +3,7 @@ package com.utilitytrail.app.testing
 import com.utilitytrail.app.core.data.SettingsRepository
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
+import com.utilitytrail.app.core.model.UpdateMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -21,8 +22,12 @@ class FakeSettingsRepository : SettingsRepository {
         settings.update { it.copy(introSeen = true) }
     }
 
-    override suspend fun setAutoUpdateCheck(enabled: Boolean) {
-        settings.update { it.copy(autoUpdateCheck = enabled) }
+    override suspend fun setUpdateMode(mode: UpdateMode) {
+        settings.update { it.copy(updateMode = mode) }
+    }
+
+    override suspend fun dismissVersion(version: String) {
+        settings.update { it.copy(dismissedVersion = version) }
     }
 
     override suspend fun setUpdateChecked(

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,7 +69,6 @@ fun HomeRoute(
     onOpenGames: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFrameRate: () -> Unit,
-    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -92,7 +93,6 @@ fun HomeRoute(
         onOpenAppearance = onOpenAppearance,
         onOpenSettings = onOpenSettings,
         newerVersion = newerVersion,
-        onOpenUpdates = onOpenUpdates,
         modifier = modifier,
     )
 }
@@ -121,7 +121,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** Null if the app is up to date as far as it knows. */
     newerVersion: String? = null,
-    onOpenUpdates: () -> Unit = {},
 ) {
     AppScaffold(
         title = stringResource(R.string.app_name),
@@ -129,26 +128,20 @@ fun HomeScreen(
         modifier = modifier,
         actions = {
             IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = stringResource(R.string.home_open_settings),
-                )
+                // Stays after the notice about a new version was closed.
+                BadgedBox(
+                    badge = { if (newerVersion != null) Badge(containerColor = MaterialTheme.colorScheme.tertiary) },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings),
+                        contentDescription = stringResource(R.string.home_open_settings),
+                    )
+                }
             }
         },
     ) { innerPadding ->
         if (uiState != null) {
             ScreenColumn(innerPadding) {
-                if (newerVersion != null) {
-                    Tile(modifier = Modifier.padding(bottom = Spacing.medium)) {
-                        TileRow(
-                            title = stringResource(R.string.update_available, newerVersion),
-                            body = stringResource(R.string.update_card_body),
-                            leading = { LeadingIcon(R.drawable.ic_update, highlighted = true) },
-                            trailing = { RowChevron() },
-                            modifier = Modifier.clickable(onClick = onOpenUpdates),
-                        )
-                    }
-                }
                 SidebarCard(uiState = uiState, onEnabledChange = onEnabledChange)
                 if (!uiState.hasPermissions) {
                     SetUpSteps(uiState = uiState, onAllowOverlay = onAllowOverlay, onAllowUsage = onAllowUsage)

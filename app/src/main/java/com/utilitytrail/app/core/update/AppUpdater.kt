@@ -5,9 +5,11 @@ import android.util.Log
 import com.utilitytrail.app.BuildConfig
 import com.utilitytrail.app.core.data.SettingsRepository
 import com.utilitytrail.app.core.di.ApplicationScope
+import com.utilitytrail.app.core.model.UpdateMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -83,7 +85,7 @@ class AppUpdater
         fun checkIfDue(now: Long = System.currentTimeMillis()) {
             scope.launch {
                 val stored = settings.settings.first()
-                if (!stored.autoUpdateCheck || now - stored.lastUpdateCheck < DAY_MILLIS) return@launch
+                if (stored.updateMode != UpdateMode.Daily || now - stored.lastUpdateCheck < DAY_MILLIS) return@launch
                 if (mutableState.value == UpdateState.Idle) check(quiet = true)
             }
         }
@@ -92,6 +94,7 @@ class AppUpdater
             if (job?.isActive == true) return
             job =
                 scope.launch {
+                    if (isOffline()) return@launch
                     mutableState.value = UpdateState.Checking
                     mutableState.value =
                         try {
@@ -103,6 +106,7 @@ class AppUpdater
                                 else -> UpdateState.UpToDate
                             }
                         } catch (error: IOException) {
+                            ensureActive()
                             Log.w(TAG, "Check failed", error)
                             if (quiet) UpdateState.Idle else UpdateState.Failed(UpdateProblem.Offline)
                         } catch (error: SerializationException) {
@@ -117,6 +121,7 @@ class AppUpdater
             if (job?.isActive == true) return
             job =
                 scope.launch {
+                    if (isOffline()) return@launch
                     mutableState.value = UpdateState.Downloading(release, bytes = 0)
                     try {
                         source.download(release, apk) { bytes ->
@@ -124,6 +129,7 @@ class AppUpdater
                             mutableState.update { if (it is UpdateState.Downloading) it.copy(bytes = bytes) else it }
                         }
                     } catch (error: IOException) {
+                        ensureActive()
                         Log.w(TAG, "Download failed", error)
                         apk.delete()
                         mutableState.value = UpdateState.Failed(UpdateProblem.Offline, release)
@@ -137,6 +143,16 @@ class AppUpdater
                     mutableState.value = UpdateState.Ready(release)
                     if (installer.isAllowed) commit(release)
                 }
+        }
+
+        private suspend fun isOffline() = settings.settings.first().updateMode == UpdateMode.Offline
+
+        /** Stops anything that is online right now, for when the user no longer wants that. */
+        fun goOffline() {
+            job?.cancel()
+            job = null
+            apk.delete()
+            mutableState.value = UpdateState.Idle
         }
 
         fun cancelDownload() {

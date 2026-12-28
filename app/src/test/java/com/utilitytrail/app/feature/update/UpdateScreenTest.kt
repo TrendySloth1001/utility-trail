@@ -5,9 +5,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.utilitytrail.app.core.LATEST_RELEASE_URL
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
+import com.utilitytrail.app.core.model.UpdateMode
 import com.utilitytrail.app.core.update.Release
 import com.utilitytrail.app.core.update.UpdateProblem
 import com.utilitytrail.app.core.update.UpdateState
@@ -20,17 +23,18 @@ class UpdateScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val release = Release("0.4.0", "- A new drawer", "https://page", "", 2_000_000, "")
+    private val release = Release("0.4.0", "- A new drawer", "https://page", "https://apk", 2_000_000, "")
     private val state = mutableStateOf<UpdateState>(UpdateState.Available(release))
     private val canInstall = mutableStateOf(false)
+    private val mode = mutableStateOf(UpdateMode.OnRequest)
     private val done = mutableListOf<String>()
 
     @Test
     fun `leads through an update one step at a time`() {
         show()
-        composeRule.onNodeWithText("Version 0.4.0 is ready").assertIsDisplayed()
-        composeRule.onNodeWithText("A new drawer").assertIsDisplayed()
-        composeRule.onNodeWithText("Update now").performClick()
+        composeRule.onNodeWithText("Version 0.4.0 is here").assertIsDisplayed()
+        composeRule.onNodeWithText("A new drawer").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Update now").performScrollTo().performClick()
 
         state.value = UpdateState.Downloading(release, bytes = 1_000_000)
         composeRule.onNodeWithText("50%").assertIsDisplayed()
@@ -66,13 +70,38 @@ class UpdateScreenTest {
         assertThat(done).containsExactly("https://page")
     }
 
+    @Test
+    fun `offers the browser wherever installing needs access`() {
+        show()
+        composeRule.onNodeWithText("Download in the browser").performClick()
+        state.value = UpdateState.Ready(release)
+        composeRule.onNodeWithText("Allow").assertIsDisplayed()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Download in the browser").performClick()
+
+        assertThat(done).containsExactly("https://apk", "https://apk")
+    }
+
+    @Test
+    fun `offline there is only the browser`() {
+        mode.value = UpdateMode.Offline
+        state.value = UpdateState.Idle
+        show()
+
+        composeRule.onNodeWithText("Looking for updates").assertDoesNotExist()
+        composeRule.onNodeWithText("See the latest version").performClick()
+        composeRule.onNodeWithText("Daily").performScrollTo().performClick()
+
+        assertThat(done).containsExactly(LATEST_RELEASE_URL, "daily").inOrder()
+    }
+
     private fun show(isTestBuild: Boolean = false) =
         composeRule.setContent {
             UtilityTrailTheme {
                 UpdateScreen(
                     state = state.value,
                     canInstall = canInstall.value,
-                    checksAutomatically = false,
+                    mode = mode.value,
                     actions =
                         UpdateActions(
                             check = { done += "check" },
@@ -81,7 +110,7 @@ class UpdateScreenTest {
                             install = { done += "install" },
                             allow = { done += "allow" },
                             openPage = { done += it },
-                            setAutomatic = {},
+                            setMode = { done += it.key },
                         ),
                     onBack = {},
                     isTestBuild = isTestBuild,

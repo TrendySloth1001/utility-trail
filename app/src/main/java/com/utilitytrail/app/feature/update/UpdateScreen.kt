@@ -7,22 +7,26 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -32,14 +36,19 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.utilitytrail.app.BuildConfig
 import com.utilitytrail.app.R
+import com.utilitytrail.app.core.LATEST_RELEASE_URL
+import com.utilitytrail.app.core.designsystem.component.AppBadge
 import com.utilitytrail.app.core.designsystem.component.AppScaffold
-import com.utilitytrail.app.core.designsystem.component.RowSwitch
+import com.utilitytrail.app.core.designsystem.component.ChoiceRow
 import com.utilitytrail.app.core.designsystem.component.ScreenColumn
 import com.utilitytrail.app.core.designsystem.component.SectionLabel
 import com.utilitytrail.app.core.designsystem.component.Tile
-import com.utilitytrail.app.core.designsystem.component.TileRow
+import com.utilitytrail.app.core.designsystem.theme.Sizes
 import com.utilitytrail.app.core.designsystem.theme.Spacing
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
+import com.utilitytrail.app.core.designsystem.theme.numeric
+import com.utilitytrail.app.core.designsystem.theme.wordmark
+import com.utilitytrail.app.core.model.UpdateMode
 import com.utilitytrail.app.core.openInBrowser
 import com.utilitytrail.app.core.update.Release
 import com.utilitytrail.app.core.update.UpdateProblem
@@ -55,7 +64,7 @@ fun UpdateRoute(
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val canInstall by viewModel.canInstall.collectAsStateWithLifecycle()
-    val checksAutomatically by viewModel.checksAutomatically.collectAsStateWithLifecycle(initialValue = false)
+    val mode by viewModel.mode.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
         onPauseOrDispose {}
@@ -63,7 +72,7 @@ fun UpdateRoute(
     UpdateScreen(
         state = state,
         canInstall = canInstall,
-        checksAutomatically = checksAutomatically,
+        mode = mode,
         actions =
             UpdateActions(
                 check = viewModel::check,
@@ -77,7 +86,7 @@ fun UpdateRoute(
                     )
                 },
                 openPage = context::openInBrowser,
-                setAutomatic = viewModel::setChecksAutomatically,
+                setMode = viewModel::setMode,
             ),
         onBack = onBack,
         modifier = modifier,
@@ -92,14 +101,15 @@ class UpdateActions(
     /** Opens the system screen that lets this app install updates. */
     val allow: () -> Unit,
     val openPage: (url: String) -> Unit,
-    val setAutomatic: (Boolean) -> Unit,
+    val setMode: (UpdateMode) -> Unit,
 )
 
 @Composable
 fun UpdateScreen(
     state: UpdateState,
     canInstall: Boolean,
-    checksAutomatically: Boolean,
+    /** Null while loading. */
+    mode: UpdateMode?,
     actions: UpdateActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,16 +118,19 @@ fun UpdateScreen(
     isTestBuild: Boolean = BuildConfig.DEBUG,
 ) {
     AppScaffold(title = stringResource(R.string.update_title), onBack = onBack, modifier = modifier) { innerPadding ->
+        if (mode == null) return@AppScaffold
         ScreenColumn(innerPadding) {
+            AppHeader(installedVersion = installedVersion, newVersion = state.release?.version)
             Tile {
-                // Animates between steps, but not for every bit of progress.
-                AnimatedContent(targetState = state, contentKey = { it::class }, label = "update") { shown ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                        modifier = Modifier.fillMaxWidth().padding(Spacing.large),
-                    ) {
-                        Status(shown, canInstall, installedVersion, isTestBuild)
-                        Steps(shown, canInstall, isTestBuild, actions)
+                if (mode == UpdateMode.Offline) {
+                    OfflineSteps(onOpenPage = { actions.openPage(LATEST_RELEASE_URL) })
+                } else {
+                    // Animates between steps, but not for every bit of progress.
+                    AnimatedContent(targetState = state, contentKey = { it::class }, label = "update") { shown ->
+                        StepColumn {
+                            Status(shown, canInstall, isTestBuild)
+                            Steps(shown, canInstall, isTestBuild, actions)
+                        }
                     }
                 }
             }
@@ -142,21 +155,30 @@ fun UpdateScreen(
                     }
                 }
             }
-            Tile(modifier = Modifier.padding(top = Spacing.large)) {
-                TileRow(
-                    title = stringResource(R.string.update_automatic),
-                    body = stringResource(R.string.update_automatic_body),
-                    trailing = { RowSwitch(checked = checksAutomatically) },
-                    modifier =
-                        Modifier.toggleable(
-                            value = checksAutomatically,
-                            role = Role.Switch,
-                            onValueChange = actions.setAutomatic,
-                        ),
-                )
-            }
+            SectionLabel(stringResource(R.string.update_mode))
+            ChoiceRow(
+                options = UpdateMode.entries,
+                selected = mode,
+                label = {
+                    stringResource(
+                        when (it) {
+                            UpdateMode.Daily -> R.string.update_mode_daily
+                            UpdateMode.OnRequest -> R.string.update_mode_request
+                            UpdateMode.Offline -> R.string.update_mode_offline
+                        },
+                    )
+                },
+                onSelect = actions.setMode,
+            )
             Text(
-                text = stringResource(R.string.update_privacy),
+                text =
+                    stringResource(
+                        when (mode) {
+                            UpdateMode.Daily -> R.string.update_mode_daily_body
+                            UpdateMode.OnRequest -> R.string.update_mode_request_body
+                            UpdateMode.Offline -> R.string.update_mode_offline_body
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(Spacing.medium),
@@ -165,12 +187,87 @@ fun UpdateScreen(
     }
 }
 
+/** The app's own icon and name, and which version it goes from and to. */
+@Composable
+private fun AppHeader(
+    installedVersion: String,
+    newVersion: String?,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium, bottom = Spacing.large),
+    ) {
+        AppBadge(size = Sizes.headerIcon)
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.wordmark,
+            modifier = Modifier.padding(top = Spacing.medium, bottom = Spacing.extraSmall),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Text(
+                text = installedVersion,
+                style = MaterialTheme.typography.numeric,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (newVersion != null) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(Sizes.chipIcon),
+                )
+                Text(text = newVersion, style = MaterialTheme.typography.numeric)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        modifier = Modifier.fillMaxWidth().padding(Spacing.large),
+        content = content,
+    )
+}
+
+/** The app makes no connection here, so it can't tell whether there is something new. */
+@Composable
+private fun OfflineSteps(onOpenPage: () -> Unit) {
+    StepColumn {
+        Text(text = stringResource(R.string.update_offline_title), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = stringResource(R.string.update_offline_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onOpenPage, modifier = Modifier.fillMaxWidth().padding(top = Spacing.small)) {
+            Text(stringResource(R.string.update_open_browser))
+        }
+    }
+}
+
+/** For anyone who doesn't want this app to install anything. The browser downloads the same file. */
+@Composable
+private fun BrowserInstead(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Icon(
+            painter = painterResource(R.drawable.ic_open_link),
+            contentDescription = null,
+            modifier = Modifier.padding(end = Spacing.small).size(Sizes.chipIcon),
+        )
+        Text(stringResource(R.string.update_in_browser))
+    }
+}
+
 /** One large line that says where things stand, and one below it with the details. */
 @Composable
 private fun Status(
     state: UpdateState,
     canInstall: Boolean,
-    installedVersion: String,
     isTestBuild: Boolean,
 ) {
     val context = LocalContext.current
@@ -180,12 +277,12 @@ private fun Status(
     when (state) {
         UpdateState.Idle, UpdateState.Checking -> {
             title = stringResource(R.string.update_checking)
-            body = stringResource(R.string.update_installed, installedVersion)
+            body = stringResource(R.string.update_checking_body)
         }
 
         UpdateState.UpToDate -> {
             title = stringResource(R.string.update_none)
-            body = stringResource(R.string.update_installed, installedVersion)
+            body = stringResource(R.string.update_none_body)
         }
 
         is UpdateState.Available -> {
@@ -194,7 +291,7 @@ private fun Status(
                 if (isTestBuild) {
                     stringResource(R.string.update_test_build)
                 } else {
-                    stringResource(R.string.update_available_body, installedVersion, size(state.release.apkBytes))
+                    stringResource(R.string.update_available_body, size(state.release.apkBytes))
                 }
         }
 
@@ -270,6 +367,7 @@ private fun Steps(
                 Button(onClick = { actions.download(state.release) }, modifier = wide) {
                     Text(stringResource(R.string.update_now))
                 }
+                BrowserInstead { actions.openPage(state.release.apkUrl) }
             }
         }
 
@@ -288,6 +386,7 @@ private fun Steps(
             Button(onClick = if (canInstall) actions.install else actions.allow, modifier = wide) {
                 Text(stringResource(if (canInstall) R.string.update_install else R.string.permission_allow))
             }
+            if (!canInstall) BrowserInstead { actions.openPage(state.release.apkUrl) }
         }
 
         is UpdateState.Failed -> {
@@ -295,6 +394,7 @@ private fun Steps(
                 onClick = { state.release?.let(actions.download) ?: actions.check() },
                 modifier = wide,
             ) { Text(stringResource(R.string.update_retry)) }
+            BrowserInstead { actions.openPage(state.release?.apkUrl ?: LATEST_RELEASE_URL) }
         }
     }
 }
@@ -321,7 +421,7 @@ private fun UpdateScreenPreview() {
         UpdateScreen(
             state = UpdateState.Available(release),
             canInstall = true,
-            checksAutomatically = false,
+            mode = UpdateMode.OnRequest,
             actions = UpdateActions({}, {}, {}, {}, {}, {}, {}),
             onBack = {},
             isTestBuild = false,

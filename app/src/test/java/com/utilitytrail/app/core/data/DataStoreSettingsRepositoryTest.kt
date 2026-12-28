@@ -1,11 +1,13 @@
 package com.utilitytrail.app.core.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
+import com.utilitytrail.app.core.model.UpdateMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -73,5 +75,17 @@ class DataStoreSettingsRepositoryTest {
             repository.setIntroSeen()
 
             assertThat(repository.settings.first().introSeen).isTrue()
+        }
+
+    @Test
+    fun `keeps daily checks turned on in an earlier version`() =
+        runTest {
+            val dataStore = createDataStore()
+            dataStore.edit { it[booleanPreferencesKey("auto_update_check")] = true }
+            val repository = DataStoreSettingsRepository(dataStore)
+            assertThat(repository.settings.first().updateMode).isEqualTo(UpdateMode.Daily)
+
+            repository.setUpdateMode(UpdateMode.Offline)
+            assertThat(repository.settings.first().updateMode).isEqualTo(UpdateMode.Offline)
         }
 }

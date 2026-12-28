@@ -2,6 +2,7 @@ package com.utilitytrail.app.core.update
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.utilitytrail.app.core.model.UpdateMode
 import com.utilitytrail.app.testing.FakeSettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -132,7 +133,7 @@ class AppUpdaterTest {
             runCurrent()
             assertThat(source.checks).isEqualTo(0)
 
-            settings.setAutoUpdateCheck(true)
+            settings.setUpdateMode(UpdateMode.Daily)
             updater.checkIfDue(now)
             runCurrent()
             assertThat(source.checks).isEqualTo(1)
@@ -143,11 +144,42 @@ class AppUpdaterTest {
         }
 
     @Test
+    fun `never goes online if the user chose that`() =
+        runTest {
+            settings.setUpdateMode(UpdateMode.Offline)
+            val updater = updater()
+
+            updater.checkIfDue()
+            updater.check()
+            runCurrent()
+            updater.download(release)
+            runCurrent()
+
+            assertThat(source.checks).isEqualTo(0)
+            assertThat(source.downloads).isEqualTo(0)
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+        }
+
+    @Test
+    fun `going offline stops a download`() =
+        runTest {
+            source.hangs = true
+            val updater = updater()
+            updater.download(release)
+            runCurrent()
+
+            updater.goOffline()
+            runCurrent()
+
+            assertThat(updater.state.value).isEqualTo(UpdateState.Idle)
+        }
+
+    @Test
     fun `only reports a failed check the user asked for`() =
         runTest {
             source.latest = null
             source.offline = true
-            settings.setAutoUpdateCheck(true)
+            settings.setUpdateMode(UpdateMode.Daily)
             val updater = updater()
 
             updater.checkIfDue()
@@ -168,6 +200,7 @@ class AppUpdaterTest {
         var offline = false
         var hangs = false
         var checks = 0
+        var downloads = 0
 
         override suspend fun latest(): Release? {
             checks++
@@ -180,6 +213,7 @@ class AppUpdaterTest {
             into: File,
             onProgress: (bytes: Long) -> Unit,
         ) {
+            downloads++
             if (hangs) awaitCancellation()
             into.writeBytes(content)
             onProgress(content.size.toLong())

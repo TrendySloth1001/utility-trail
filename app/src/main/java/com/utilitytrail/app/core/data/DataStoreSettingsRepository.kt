@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
+import com.utilitytrail.app.core.model.UpdateMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -38,8 +39,12 @@ class DataStoreSettingsRepository
             dataStore.edit { it[Keys.IntroSeen] = true }
         }
 
-        override suspend fun setAutoUpdateCheck(enabled: Boolean) {
-            dataStore.edit { it[Keys.AutoUpdateCheck] = enabled }
+        override suspend fun setUpdateMode(mode: UpdateMode) {
+            dataStore.edit { it[Keys.UpdateMode] = mode.key }
+        }
+
+        override suspend fun dismissVersion(version: String) {
+            dataStore.edit { it[Keys.DismissedVersion] = version }
         }
 
         override suspend fun setUpdateChecked(
@@ -59,9 +64,13 @@ class DataStoreSettingsRepository
                     ThemeMode.entries.find { it.storedValue == this[Keys.ThemeMode] } ?: defaults.themeMode,
                 dynamicColor = this[Keys.DynamicColor] ?: defaults.dynamicColor,
                 introSeen = this[Keys.IntroSeen] ?: defaults.introSeen,
-                autoUpdateCheck = this[Keys.AutoUpdateCheck] ?: defaults.autoUpdateCheck,
+                updateMode =
+                    UpdateMode.entries.find { it.key == this[Keys.UpdateMode] }
+                        // Version 0.4 only had a switch for daily checks.
+                        ?: UpdateMode.Daily.takeIf { this[Keys.AutoUpdateCheck] == true },
                 lastUpdateCheck = this[Keys.LastUpdateCheck] ?: defaults.lastUpdateCheck,
                 latestVersion = this[Keys.LatestVersion],
+                dismissedVersion = this[Keys.DismissedVersion],
             )
         }
 
@@ -70,6 +79,8 @@ class DataStoreSettingsRepository
             val DynamicColor = booleanPreferencesKey("dynamic_color")
             val IntroSeen = booleanPreferencesKey("intro_seen")
             val AutoUpdateCheck = booleanPreferencesKey("auto_update_check")
+            val UpdateMode = stringPreferencesKey("update_mode")
+            val DismissedVersion = stringPreferencesKey("dismissed_version")
             val LastUpdateCheck = longPreferencesKey("last_update_check")
             val LatestVersion = stringPreferencesKey("latest_version")
         }
