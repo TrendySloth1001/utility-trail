@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
+import com.utilitytrail.app.core.model.PanelLayout
 import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
@@ -88,7 +89,7 @@ class PanelTabsTest {
                 SidebarPanel(
                     visible = MutableTransitionState(true),
                     state =
-                        PanelState(SidebarSettings(), stats, ControlsState(), emptyList(), null, PanelTab.Clipboard),
+                        PanelState(FullPanel, stats, ControlsState(), emptyList(), null, PanelTab.Clipboard),
                     actions = actions(controls, onTabChange = opened::add),
                 )
             }
@@ -103,7 +104,7 @@ class PanelTabsTest {
     @Test
     fun `leaves out tools the user turned off`() {
         val controls = DeviceControls(RuntimeEnvironment.getApplication())
-        val settings = mutableStateOf(SidebarSettings(hiddenSections = setOf(PanelSection.Stats)))
+        val settings = mutableStateOf(FullPanel.copy(hiddenSections = setOf(PanelSection.Stats)))
         composeRule.setContent {
             UtilityTrailTheme {
                 SidebarPanel(
@@ -120,7 +121,7 @@ class PanelTabsTest {
         composeRule.onNodeWithContentDescription("Clipboard").assertIsDisplayed()
 
         // With only the apps left there is nothing to switch between.
-        settings.value = SidebarSettings(hiddenSections = PanelSection.entries.toSet())
+        settings.value = FullPanel.copy(hiddenSections = PanelSection.entries.toSet())
         composeRule.onNodeWithContentDescription("Apps").assertDoesNotExist()
         composeRule.onNodeWithText("Apps").assertIsDisplayed()
     }
@@ -196,3 +197,5 @@ class PanelTabsTest {
             downloadBytesPerSecond = 0,
         )
 }
+
+private val FullPanel = SidebarSettings(panelLayout = PanelLayout.Full)

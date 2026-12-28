@@ -83,7 +83,7 @@ class PanelDrawerTest {
 
     @Test
     fun `tapping the handle in its side closes it`() {
-        show(SidebarSettings())
+        show(SidebarSettings(panelLayout = PanelLayout.Full))
 
         composeRule.onNodeWithContentDescription("Close sidebar").performClick()
         composeRule.waitForIdle()

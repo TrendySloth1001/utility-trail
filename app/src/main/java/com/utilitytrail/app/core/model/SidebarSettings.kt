@@ -15,7 +15,7 @@ data class SidebarSettings(
     val handleStyle: HandleStyle = HandleStyle.Line,
     val handleSize: HandleSize = HandleSize.Medium,
     val handleOpacity: Float = 0.7f,
-    val panelLayout: PanelLayout = PanelLayout.Full,
+    val panelLayout: PanelLayout = PanelLayout.Arc,
     val panelOpacity: Float = 0.9f,
     val panelTheme: PanelTheme = PanelTheme.Dark,
     val iconSize: IconSize = IconSize.Medium,
@@ -24,7 +24,7 @@ data class SidebarSettings(
     val arcSize: ArcSize = ArcSize.Compact,
     /** Puts each app in the arc on a tile in the panel's color. */
     val arcTiles: Boolean = false,
-    val arcTrack: ArcTrack = ArcTrack.Dots,
+    val arcTrack: ArcTrack = ArcTrack.Band,
     /** Clicks for each app that passes while the arc turns. */
     val arcHaptics: Boolean = true,
     /** Lets a swipe from the middle of the arc toward an app open it. */
