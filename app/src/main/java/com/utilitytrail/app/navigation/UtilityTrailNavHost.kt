@@ -17,9 +17,12 @@ import androidx.navigation.compose.rememberNavController
 import com.utilitytrail.app.feature.home.HomeRoute
 import com.utilitytrail.app.feature.onboarding.OnboardingRoute
 import com.utilitytrail.app.feature.privacy.PrivacyScreen
+import com.utilitytrail.app.feature.privacy.TermsScreen
 import com.utilitytrail.app.feature.settings.SettingsRoute
 import com.utilitytrail.app.feature.sidebar.appearance.AppearanceRoute
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateRoute
+import com.utilitytrail.app.feature.sidebar.key.EssentialKeyRoute
+import com.utilitytrail.app.feature.sidebar.key.EssentialSpaceRoute
 import com.utilitytrail.app.feature.sidebar.picker.GamesRoute
 import com.utilitytrail.app.feature.sidebar.picker.ShortcutsRoute
 import com.utilitytrail.app.feature.update.UpdateNotice
@@ -33,6 +36,9 @@ data object Onboarding
 
 @Serializable
 data object PrivacyPolicy
+
+@Serializable
+data object Terms
 
 @Serializable
 data object Home
@@ -51,6 +57,12 @@ data object Appearance
 
 @Serializable
 data object FrameRate
+
+@Serializable
+data object EssentialKeySetup
+
+@Serializable
+data object EssentialSpaceSetup
 
 @Serializable
 data object Updates
@@ -77,6 +89,7 @@ fun UtilityTrailNavHost(
                     onOpenGames = dropUnlessResumed { navController.navigate(Games) },
                     onOpenAppearance = dropUnlessResumed { navController.navigate(Appearance) },
                     onOpenFrameRate = dropUnlessResumed { navController.navigate(FrameRate) },
+                    onOpenEssentialKey = dropUnlessResumed { navController.navigate(EssentialKeySetup) },
                 )
             }
             composable<Onboarding> {
@@ -94,10 +107,14 @@ fun UtilityTrailNavHost(
             composable<PrivacyPolicy> {
                 PrivacyScreen(onBack = dropUnlessResumed { navController.popBackStack() })
             }
+            composable<Terms> {
+                TermsScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+            }
             composable<Settings> {
                 SettingsRoute(
                     onBack = dropUnlessResumed { navController.popBackStack() },
                     onOpenPrivacyPolicy = dropUnlessResumed { navController.navigate(PrivacyPolicy) },
+                    onOpenTerms = dropUnlessResumed { navController.navigate(Terms) },
                     onOpenIntro = dropUnlessResumed { navController.navigate(Onboarding) },
                     onOpenUpdates = dropUnlessResumed { navController.navigate(Updates) },
                 )
@@ -113,6 +130,15 @@ fun UtilityTrailNavHost(
             }
             composable<FrameRate> {
                 FrameRateRoute(onBack = dropUnlessResumed { navController.popBackStack() })
+            }
+            composable<EssentialKeySetup> {
+                EssentialKeyRoute(
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    onOpenEssentialSpace = dropUnlessResumed { navController.navigate(EssentialSpaceSetup) },
+                )
+            }
+            composable<EssentialSpaceSetup> {
+                EssentialSpaceRoute(onBack = dropUnlessResumed { navController.popBackStack() })
             }
             composable<Games> {
                 GamesRoute(onBack = dropUnlessResumed { navController.popBackStack() })

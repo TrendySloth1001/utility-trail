@@ -1,6 +1,7 @@
 package com.utilitytrail.app.feature.sidebar.overlay.panel
 
 import androidx.compose.ui.geometry.Offset
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -14,7 +15,7 @@ import kotlin.math.sin
 
 /**
  * Spreads [count] tiles over the half circle that faces the screen. Angles are in degrees: 0 points inward, negative is
- * up. The fan is the visible part of an endless wheel: tiles that leave at one end come back at the other. [radius] and
+ * up, or left at the top and bottom edges. The fan is the visible part of an endless wheel: tiles that leave at one end come back at the other. [radius] and
  * [tile] share any one unit.
  */
 internal class ArcGeometry(
@@ -43,7 +44,7 @@ internal class ArcGeometry(
     /** The rotation it opens at: centered if everything fits, otherwise with the first tile at the top. */
     val start: Float = max(0f, halfSpan - reach)
 
-    /** Half the height the fan takes up. */
+    /** Half the length of the edge the fan takes up. */
     val halfHeight: Float = radius * sin((if (canTurn) reach else 0f) / DEGREES) + tile / 2
 
     fun angle(
@@ -92,12 +93,9 @@ internal class ArcGeometry(
     /** Relative to the center of the fan. */
     fun position(
         angle: Float,
-        onLeft: Boolean,
+        edge: ScreenEdge,
         distance: Float = radius,
-    ): Offset {
-        val inward = distance * cos(angle / DEGREES)
-        return Offset(if (onLeft) inward else -inward, distance * sin(angle / DEGREES))
-    }
+    ): Offset = edge.inward * (distance * cos(angle / DEGREES)) + edge.along * (distance * sin(angle / DEGREES))
 
     companion object {
         const val DEGREES = (180 / PI).toFloat()

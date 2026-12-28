@@ -1,14 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only for updates from GitHub. core/update is the only code that goes online. -->
+    <!-- For updates from GitHub, in core/update, and to reach the phone's own wireless debugging at 127.0.0.1. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Only asked for to stop Essential Space: the code goes into a notification, and the port is announced locally. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Android never grants this by itself. Pairing does, so the app can switch wireless debugging off again. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- The pairing library names no Android version, so the build would add these as if it were from 2008. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_PHONE_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
+    <!-- To tell whether Nothing's own apps still react to the Essential Key. -->
+    <queries>
+        <package android:name="com.nothing.ntessentialspace" />
+        <package android:name="com.nothing.ntessentialrecorder" />
+        <package android:name="com.nothing.essentialapps" />
+        <package android:name="com.nothing.essentialintelligence" />
+    </queries>
 
     <application android:usesCleartextTraffic="false">
         <receiver
             android:name=".core.update.InstallResultReceiver"
             android:exported="false" />
+
+        <service
+            android:name=".feature.sidebar.key.PairingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <!-- Optional: opens the sidebar with the Essential Key of Nothing phones. The user turns it on. -->
+        <service
+            android:name=".feature.sidebar.key.EssentialKeyService"
+            android:exported="false"
+            android:label="@string/key_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/essential_key_service" />
+        </service>
     </application>
 
 </manifest>

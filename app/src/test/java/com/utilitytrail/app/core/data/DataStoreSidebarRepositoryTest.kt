@@ -7,6 +7,10 @@ import com.utilitytrail.app.core.model.ArcTrack
 import com.utilitytrail.app.core.model.HandleSize
 import com.utilitytrail.app.core.model.HandleStyle
 import com.utilitytrail.app.core.model.IconSize
+import com.utilitytrail.app.core.model.KeyAction
+import com.utilitytrail.app.core.model.KeyGesture
+import com.utilitytrail.app.core.model.KeyMap
+import com.utilitytrail.app.core.model.KeyTask
 import com.utilitytrail.app.core.model.PanelLayout
 import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.PanelTheme
@@ -127,6 +131,13 @@ class DataStoreSidebarRepositoryTest {
                     panelLayout = PanelLayout.Slim,
                     panelOpacity = 0.6f,
                     showHud = true,
+                    essentialKey = true,
+                    keyWhileClosed =
+                        KeyMap(KeyGesture.Press to KeyAction.Screenshot)
+                            .with(KeyGesture.Hold, KeyTask(KeyAction.OpenApp, "com.example.maps")),
+                    keyWhileOpen = KeyMap(KeyGesture.PressThrice to KeyAction.PreviousApp),
+                    keyHeight = 0.4f,
+                    hideHandle = true,
                     shortcuts = listOf("maps"),
                     addedGames = setOf("added"),
                     removedGames = setOf("removed"),

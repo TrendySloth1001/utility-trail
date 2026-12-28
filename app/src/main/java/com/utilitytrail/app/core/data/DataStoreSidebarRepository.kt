@@ -14,6 +14,7 @@ import com.utilitytrail.app.core.model.ArcTrack
 import com.utilitytrail.app.core.model.HandleSize
 import com.utilitytrail.app.core.model.HandleStyle
 import com.utilitytrail.app.core.model.IconSize
+import com.utilitytrail.app.core.model.KeyMap
 import com.utilitytrail.app.core.model.PanelLayout
 import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.PanelTheme
@@ -67,6 +68,16 @@ class DataStoreSidebarRepository
                 preferences[Keys.ArcSwipe] = settings.arcSwipe
                 preferences[Keys.HiddenSections] = settings.hiddenSections.map { it.key }.toSet()
                 preferences[Keys.Hud] = settings.showHud
+                preferences[Keys.EssentialKey] = settings.essentialKey
+                preferences[Keys.KeyWhileClosed] = settings.keyWhileClosed.encode()
+                preferences[Keys.KeyWhileOpen] = settings.keyWhileOpen.encode()
+                val keyHeight = settings.keyHeight
+                if (keyHeight == null) {
+                    preferences.remove(Keys.KeyHeight)
+                } else {
+                    preferences[Keys.KeyHeight] = keyHeight.coerceIn(0f, 1f)
+                }
+                preferences[Keys.HideHandle] = settings.hideHandle
                 preferences[Keys.Shortcuts] = settings.shortcuts.joinToString(SEPARATOR)
                 preferences[Keys.AddedGames] = settings.addedGames
                 preferences[Keys.RemovedGames] = settings.removedGames
@@ -101,6 +112,11 @@ class DataStoreSidebarRepository
                 hiddenSections =
                     PanelSection.entries.filter { it.key in this[Keys.HiddenSections].orEmpty() }.toSet(),
                 showHud = this[Keys.Hud] ?: defaults.showHud,
+                essentialKey = this[Keys.EssentialKey] ?: defaults.essentialKey,
+                keyWhileClosed = this[Keys.KeyWhileClosed]?.let(KeyMap::decode) ?: defaults.keyWhileClosed,
+                keyWhileOpen = this[Keys.KeyWhileOpen]?.let(KeyMap::decode) ?: defaults.keyWhileOpen,
+                keyHeight = this[Keys.KeyHeight],
+                hideHandle = this[Keys.HideHandle] ?: defaults.hideHandle,
                 shortcuts =
                     this[Keys.Shortcuts]?.split(SEPARATOR)?.filter { it.isNotEmpty() } ?: defaults.shortcuts,
                 addedGames = this[Keys.AddedGames].orEmpty(),
@@ -131,6 +147,11 @@ class DataStoreSidebarRepository
             val ArcSwipe = booleanPreferencesKey("sidebar_arc_swipe")
             val HiddenSections = stringSetPreferencesKey("sidebar_hidden_sections")
             val Hud = booleanPreferencesKey("sidebar_hud")
+            val EssentialKey = booleanPreferencesKey("sidebar_essential_key")
+            val KeyWhileClosed = stringPreferencesKey("sidebar_key_while_closed")
+            val KeyWhileOpen = stringPreferencesKey("sidebar_key_while_open")
+            val KeyHeight = floatPreferencesKey("sidebar_key_height")
+            val HideHandle = booleanPreferencesKey("sidebar_hide_handle")
             val Shortcuts = stringPreferencesKey("sidebar_shortcuts")
             val AddedGames = stringSetPreferencesKey("sidebar_added_games")
             val RemovedGames = stringSetPreferencesKey("sidebar_removed_games")

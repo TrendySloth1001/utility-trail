@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +22,7 @@ import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
 import com.utilitytrail.app.feature.sidebar.fps.DirectFrameRate
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateAccess
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateMonitor
+import com.utilitytrail.app.feature.sidebar.key.EssentialKey
 import com.utilitytrail.app.feature.sidebar.stats.PerformanceMonitor
 import com.utilitytrail.app.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +54,7 @@ class HandleDragTest {
     private val context = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val repository = FakeSidebarRepository()
+    private val essentialKey = EssentialKey()
     private val overlay = SidebarOverlay(context, scope, dependencies(context), onUserAction = {})
 
     @After
@@ -99,6 +102,34 @@ class HandleDragTest {
 
         assertThat(repository.settings.value.side).isEqualTo(SidebarSide.Right)
         assertThat(center().second).isWithin(1f).of(100f)
+    }
+
+    @Test
+    fun `hides the handle only while the key can replace it`() {
+        overlay.show(SidebarSettings(essentialKey = true, hideHandle = true), inGame = true)
+        assertThat(handle().visibility).isEqualTo(View.VISIBLE)
+
+        essentialKey.setConnected(true)
+        pass(50)
+        assertThat(handle().visibility).isEqualTo(View.INVISIBLE)
+        assertThat(params().alpha).isEqualTo(0f)
+        assertThat(params().flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE).isNotEqualTo(0)
+
+        essentialKey.setConnected(false)
+        pass(50)
+        assertThat(handle().visibility).isEqualTo(View.VISIBLE)
+        assertThat(params().alpha).isEqualTo(1f)
+    }
+
+    @Test
+    fun `hears the key only while the sidebar is there`() {
+        assertThat(essentialKey.target).isNull()
+        overlay.show(SidebarSettings(essentialKey = false), inGame = true)
+        assertThat(essentialKey.target).isNull()
+        overlay.show(SidebarSettings(essentialKey = true), inGame = true)
+        assertThat(essentialKey.target).isNotNull()
+        overlay.hide()
+        assertThat(essentialKey.target).isNull()
     }
 
     private fun holdAndDrag(
@@ -170,6 +201,7 @@ class HandleDragTest {
             controls = DeviceControls(context),
             performance = PerformanceMonitor(context, frameRate),
             launcher = FloatingAppLauncher(context),
+            essentialKey = essentialKey,
         )
     }
 

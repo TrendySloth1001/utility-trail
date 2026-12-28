@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!--
+      Wireless debugging uses self-signed certificates, so its library can't check them against an authority. The app only
+      connects to 127.0.0.1 with it, and the pairing code proves both sides. Updates don't use this library.
+    -->
+    <issue id="TrustAllX509TrustManager">
+        <ignore regexp="libadb-android" />
+    </issue>
+</lint>

@@ -4,13 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import kotlin.math.abs
 import kotlin.math.atan2
 
 /** Picks an app by the direction of a swipe away from the middle of the arc. Letting go opens it. */
 internal class ArcAim(
     private val dial: ArcDial,
-    private val onLeft: Boolean,
+    private val edge: ScreenEdge,
     private val radius: Float,
     /** Shorter swipes pick nothing, so sliding back cancels. */
     private val minimum: Float,
@@ -45,5 +46,9 @@ internal class ArcAim(
         target = null
     }
 
-    private fun angleOf(swipe: Offset): Float = atan2(swipe.y, if (onLeft) swipe.x else -swipe.x) * ArcGeometry.DEGREES
+    private fun angleOf(swipe: Offset): Float =
+        atan2(
+            swipe.x * edge.along.x + swipe.y * edge.along.y,
+            swipe.x * edge.inward.x + swipe.y * edge.inward.y,
+        ) * ArcGeometry.DEGREES
 }

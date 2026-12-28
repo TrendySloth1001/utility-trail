@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker1D
 import androidx.compose.ui.platform.LocalView
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
@@ -79,6 +80,15 @@ internal class ArcDial(
             }
     }
 
+    /** Turns until the tile at [index] is well in view. */
+    fun reveal(index: Int) {
+        val angle = geometry.angle(index, rotation)
+        if (!geometry.canTurn || geometry.visibility(angle) == 1f) return
+        stop()
+        val target = geometry.nearestStop(rotation - angle)
+        spin = scope.launch { AnimationState(initialValue = rotation).animateTo(target, Settle) { rotation = value } }
+    }
+
     private companion object {
         val Friction = exponentialDecay<Float>(frictionMultiplier = 0.65f, absVelocityThreshold = 6f)
         val Settle = spring<Float>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
@@ -93,11 +103,11 @@ internal class ArcDial(
 internal fun Modifier.turnsDial(
     dial: ArcDial,
     center: Offset,
-    onLeft: Boolean,
+    edge: ScreenEdge,
     radius: Float,
     aim: ArcAim? = null,
 ): Modifier =
-    pointerInput(dial, center, onLeft, radius, aim) {
+    pointerInput(dial, center, edge, radius, aim) {
         if (!dial.geometry.canTurn && aim == null) return@pointerInput
         awaitEachGesture {
             // Initial, to get the touch before the app under the finger does.
@@ -112,7 +122,7 @@ internal fun Modifier.turnsDial(
             val tracker = VelocityTracker1D(isDataDifferential = false)
             val turn = { change: PointerInputChange ->
                 dial.turnBy(
-                    dragDegrees(change.position - center, change.positionChange(), onLeft, radius),
+                    dragDegrees(change.position - center, change.positionChange(), edge, radius),
                 )
                 tracker.addDataPoint(change.uptimeMillis, dial.rotation)
                 change.consume()
@@ -144,7 +154,7 @@ internal fun Modifier.turnsDial(
 internal fun dragDegrees(
     position: Offset,
     delta: Offset,
-    onLeft: Boolean,
+    edge: ScreenEdge,
     radius: Float,
 ): Float {
     val distance = position.getDistance()
@@ -152,7 +162,7 @@ internal fun dragDegrees(
     val across = (position.x * delta.y - position.y * delta.x) / distance
     // Close to the center tiny moves would be huge turns, and far out the dial would feel heavy.
     val lever = distance.coerceIn(radius / 2, radius)
-    return (if (onLeft) across else -across) / lever * ArcGeometry.DEGREES
+    return across * edge.turn / lever * ArcGeometry.DEGREES
 }
 
 /** A click for each app that passes, and a firmer one when the fan is back where it opened. */
@@ -183,7 +193,7 @@ internal fun AimClicks(
     }
 }
 
-private fun View.click(isStart: Boolean) {
+internal fun View.click(isStart: Boolean) {
     performHapticFeedback(
         when {
             isStart -> HapticFeedbackConstants.CONTEXT_CLICK

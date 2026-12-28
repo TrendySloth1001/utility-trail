@@ -68,6 +68,7 @@ import com.utilitytrail.app.core.openInBrowser
 fun SettingsRoute(
     onBack: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onOpenTerms: () -> Unit,
     onOpenIntro: () -> Unit,
     onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,6 +85,7 @@ fun SettingsRoute(
         onDynamicColorChange = viewModel::setDynamicColor,
         onOpenLink = context::openInBrowser,
         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+        onOpenTerms = onOpenTerms,
         onOpenIntro = onOpenIntro,
         newerVersion = newerVersion,
         onOpenUpdates = onOpenUpdates.takeIf { BuildConfig.SELF_UPDATE },
@@ -100,6 +102,7 @@ fun SettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenLink: (url: String) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onOpenTerms: () -> Unit,
     onOpenIntro: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -141,6 +144,14 @@ fun SettingsScreen(
                         leading = { LeadingIcon(R.drawable.ic_lock) },
                         trailing = { RowChevron() },
                         modifier = Modifier.clickable(onClick = onOpenPrivacyPolicy),
+                    )
+                    TileDivider()
+                    TileRow(
+                        title = stringResource(R.string.terms_title),
+                        body = stringResource(R.string.settings_terms_body),
+                        leading = { LeadingIcon(R.drawable.ic_check) },
+                        trailing = { RowChevron() },
+                        modifier = Modifier.clickable(onClick = onOpenTerms),
                     )
                     TileDivider()
                     TileRow(
@@ -280,6 +291,7 @@ private fun SettingsScreenPreview() {
             onDynamicColorChange = {},
             onOpenLink = {},
             onOpenPrivacyPolicy = {},
+            onOpenTerms = {},
             onOpenIntro = {},
             onBack = {},
         )

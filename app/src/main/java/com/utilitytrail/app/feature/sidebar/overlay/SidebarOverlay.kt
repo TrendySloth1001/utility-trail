@@ -13,6 +13,7 @@ import android.graphics.Point
 import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -31,12 +32,20 @@ import com.utilitytrail.app.core.data.AppsRepository
 import com.utilitytrail.app.core.data.ClipsRepository
 import com.utilitytrail.app.core.data.SidebarRepository
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
+import com.utilitytrail.app.core.model.KeyAction
+import com.utilitytrail.app.core.model.KeyMap
+import com.utilitytrail.app.core.model.KeyTask
 import com.utilitytrail.app.core.model.PanelTheme
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.core.model.SidebarSide
 import com.utilitytrail.app.feature.sidebar.FloatingAppLauncher
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
 import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
+import com.utilitytrail.app.feature.sidebar.key.EssentialKey
+import com.utilitytrail.app.feature.sidebar.key.KeyAnchor
+import com.utilitytrail.app.feature.sidebar.key.KeyTarget
+import com.utilitytrail.app.feature.sidebar.key.anchor
+import com.utilitytrail.app.feature.sidebar.key.essentialKeyPlace
 import com.utilitytrail.app.feature.sidebar.overlay.panel.Hud
 import com.utilitytrail.app.feature.sidebar.overlay.panel.PanelActions
 import com.utilitytrail.app.feature.sidebar.overlay.panel.PanelState
@@ -46,6 +55,7 @@ import com.utilitytrail.app.feature.sidebar.stats.PerformanceMonitor
 import com.utilitytrail.app.feature.sidebar.stats.PerformanceSample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,6 +73,7 @@ class OverlayDependencies
         val controls: DeviceControls,
         val performance: PerformanceMonitor,
         val launcher: FloatingAppLauncher,
+        val essentialKey: EssentialKey,
     )
 
 /** Owns the windows drawn over other apps: the edge handle, the panel and the stats HUD. Main thread only. */
@@ -71,7 +82,7 @@ class SidebarOverlay(
     private val scope: CoroutineScope,
     private val dependencies: OverlayDependencies,
     private val onUserAction: () -> Unit,
-) {
+) : KeyTarget {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val density = context.resources.displayMetrics.density
 
@@ -91,6 +102,16 @@ class SidebarOverlay(
     private var handle: EdgeHandleView? = null
     private var move: HandleMove? = null
     private var panel: ComposeWindow? = null
+    private var closeOpenPanel: () -> Unit = {}
+
+    /** Counts up and down as the key moves through the apps. Null until the key picks one. */
+    private val selection = MutableStateFlow<Int?>(null)
+
+    /** The apps in the open panel, in order. */
+    private var shownApps = emptyList<String>()
+
+    /** Where the key is on the screen as it is turned now. Null unless the key opened the panel. */
+    private val anchor = MutableStateFlow<KeyAnchor?>(null)
     private var hud: ComposeWindow? = null
     private var updates: Job? = null
 
@@ -105,25 +126,31 @@ class SidebarOverlay(
             handle =
                 EdgeHandleView(
                     context = context,
-                    onOpen = ::openPanel,
+                    onOpen = { openPanel(at = null) },
                     onDragStart = ::pickUpHandle,
                     onDrag = ::dragHandle,
                     onDragEnd = ::dropHandle,
                 ).also { windowManager.addView(it, handleParams()) }
             updates =
                 scope.launch {
-                    dependencies.controls.state.collect {
-                        controls = it
-                        placeHandle()
+                    launch {
+                        dependencies.controls.state.collect {
+                            controls = it
+                            placeHandle()
+                        }
                     }
+                    // If the user turns the key's service off, a hidden handle has to come back.
+                    dependencies.essentialKey.isConnected.collect { placeHandle() }
                 }
         }
         placeHandle()
         if (settings.showHud) showHud() else hideHud()
+        dependencies.essentialKey.target = this.takeIf { settings.essentialKey }
     }
 
     fun hide() {
         if (handle == null) return
+        dependencies.essentialKey.target = null
         updates?.cancel()
         move?.animator?.cancel()
         move = null
@@ -135,13 +162,116 @@ class SidebarOverlay(
         dependencies.controls.reset()
     }
 
-    fun onScreenChanged() = placeHandle()
+    fun onScreenChanged() {
+        placeHandle()
+        if (anchor.value != null) anchor.value = keyAnchor()
+    }
+
+    // Essential Key
+
+    override val keyMap: KeyMap
+        get() = if (panel == null) settings.value.keyWhileClosed else settings.value.keyWhileOpen
+
+    override fun run(task: KeyTask) {
+        val controls = dependencies.controls
+        when (task.action) {
+            KeyAction.None -> {}
+
+            KeyAction.OpenSidebar -> {
+                openPanel(at = keyAnchor())
+            }
+
+            KeyAction.NextApp -> {
+                selection.value = selection.value?.plus(1) ?: 0
+            }
+
+            KeyAction.PreviousApp -> {
+                selection.value = (selection.value ?: 0) - 1
+            }
+
+            KeyAction.OpenSelected -> {
+                val picked = selection.value ?: return
+                if (shownApps.isNotEmpty()) openApp(shownApps[picked.mod(shownApps.size)])
+            }
+
+            KeyAction.CloseSidebar -> {
+                closeOpenPanel()
+            }
+
+            KeyAction.OpenApp -> {
+                task.app?.let(::openApp)
+            }
+
+            KeyAction.Screenshot, KeyAction.Notifications, KeyAction.QuickSettings, KeyAction.LockScreen -> {
+                runOnSystem(task.action)
+            }
+
+            KeyAction.Flashlight -> {
+                controls.setFlashlight(!controls.state.value.flashlight)
+            }
+
+            KeyAction.PlayPause -> {
+                controls.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            }
+
+            KeyAction.NextTrack -> {
+                controls.sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+            }
+
+            KeyAction.PreviousTrack -> {
+                controls.sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            }
+
+            KeyAction.Mute -> {
+                onUserAction()
+                controls.refresh()
+                controls.setMuted(!controls.state.value.muted)
+            }
+
+            KeyAction.DoNotDisturb -> {
+                controls.refresh()
+                controls.setDoNotDisturb(!controls.state.value.doNotDisturb)
+            }
+
+            KeyAction.Stats -> {
+                updateSettings { it.copy(showHud = !it.showHud) }
+            }
+        }
+    }
+
+    private fun openApp(packageName: String) {
+        closeOpenPanel()
+        dependencies.launcher.launch(packageName)
+    }
+
+    /** The panel goes first, so it doesn't end up in a screenshot. */
+    private fun runOnSystem(action: KeyAction) {
+        val wasOpen = panel != null
+        closeOpenPanel()
+        scope.launch {
+            if (wasOpen) delay(PANEL_GONE_MILLIS)
+            dependencies.essentialKey.system?.invoke(action)
+        }
+    }
+
+    private fun keyAnchor(): KeyAnchor {
+        val place = essentialKeyPlace()
+
+        @Suppress("DEPRECATION") // Its replacement needs a context tied to a display, which a service isn't.
+        val rotation = windowManager.defaultDisplay.rotation
+        return place.copy(height = settings.value.keyHeight ?: place.height).anchor(rotation)
+    }
+
+    private val isHandleHidden: Boolean
+        get() =
+            settings.value.canHideHandle && settings.value.hideHandle && dependencies.essentialKey.isConnected.value
 
     // Handle
 
     private fun placeHandle() {
         val handle = handle ?: return
         handle.settings = settings.value
+        handle.visibility = if (isHandleHidden) View.INVISIBLE else View.VISIBLE
         handle.floating = move != null || settings.value.floatingAt != null
         windowManager.updateViewLayout(handle, handleParams())
     }
@@ -243,6 +373,11 @@ class SidebarOverlay(
             gravity = Gravity.TOP or Gravity.LEFT
             x = left.toInt()
             y = (center.y - size.height / 2).toInt()
+            if (isHandleHidden) {
+                // Android blocks touches under a window from another app unless it is fully transparent.
+                flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE
+                alpha = 0f
+            }
             if (controls.rotationLocked) screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
             if (controls.keepAwake) flags = flags or LayoutParams.FLAG_KEEP_SCREEN_ON
         }
@@ -250,22 +385,28 @@ class SidebarOverlay(
 
     // Panel
 
-    private fun openPanel() {
+    private fun openPanel(at: KeyAnchor?) {
         if (panel != null) return
+        anchor.value = at
+        // Opened with the key, the first app is picked right away.
+        selection.value = if (at != null && settings.value.keyWhileOpen.has(KeyAction.OpenSelected)) 0 else null
         onUserAction()
         dependencies.controls.refresh()
         dependencies.controls.followBrightness(true)
-        handle?.handedOver = settings.value.floatingAt == null
+        handle?.handedOver = at != null || settings.value.floatingAt == null
         val startTab = lastTab
         val visible = MutableTransitionState(false).apply { targetState = true }
         val close = { visible.targetState = false }
+        closeOpenPanel = close
         val actions =
             PanelActions(
-                loadApps = dependencies.apps::installedApps,
-                openApp = {
-                    close()
-                    dependencies.launcher.launch(it)
+                loadApps = {
+                    dependencies.apps.installedApps().also { apps ->
+                        val installed = apps.map { it.packageName }.toSet()
+                        shownApps = settings.value.shortcuts.filter { it in installed }
+                    }
                 },
+                openApp = ::openApp,
                 editShortcuts = {
                     close()
                     dependencies.launcher.launch(context.packageName)
@@ -284,10 +425,23 @@ class SidebarOverlay(
                 val settings by settings.collectAsState()
                 val controls by dependencies.controls.state.collectAsState()
                 val clips by dependencies.clips.clips.collectAsState(initial = emptyList())
+                val anchor by anchor.collectAsState()
+                val selection by selection.collectAsState()
+                val placed = anchor?.let { geometry().movedTo(settings, it) } ?: settings
                 UtilityTrailTheme(darkTheme = settings.panelTheme != PanelTheme.Light) {
                     SidebarPanel(
                         visible = visible,
-                        state = PanelState(settings, stats, controls, clips, sessionStartedAt, startTab),
+                        state =
+                            PanelState(
+                                placed,
+                                stats,
+                                controls,
+                                clips,
+                                sessionStartedAt,
+                                startTab,
+                                anchor,
+                                selection,
+                            ),
                         actions = actions,
                     )
                 }
@@ -299,6 +453,9 @@ class SidebarOverlay(
         dependencies.controls.followBrightness(false)
         panel?.remove()
         panel = null
+        closeOpenPanel = {}
+        anchor.value = null
+        selection.value = null
         handle?.handedOver = false
     }
 
@@ -449,6 +606,7 @@ class SidebarOverlay(
         const val CATCH_UP_MILLIS = 140L
         const val SETTLE_MILLIS = 320L
         const val SETTLE_TENSION = 1.4f
+        const val PANEL_GONE_MILLIS = 350L
         const val HUD_OPACITY = 0.8f
         const val HUD_MARGIN_X = 16
         const val HUD_MARGIN_Y = 12

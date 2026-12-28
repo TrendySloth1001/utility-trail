@@ -57,6 +57,7 @@ import com.utilitytrail.app.core.designsystem.theme.Spacing
 import com.utilitytrail.app.core.model.PanelTheme
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.core.model.SidebarSide
+import com.utilitytrail.app.feature.sidebar.key.KeyAnchor
 import com.utilitytrail.app.feature.sidebar.overlay.EdgeHandleView
 import com.utilitytrail.app.feature.sidebar.overlay.HandleGeometry
 import com.utilitytrail.app.feature.sidebar.overlay.HandlePainter
@@ -73,6 +74,8 @@ internal fun PanelDrawer(
     transition: Transition<Boolean>,
     settings: SidebarSettings,
     onClose: () -> Unit,
+    /** The key it opens from, or null for the handle. */
+    anchor: KeyAnchor?,
     /** From 0 to 1 while the arc turns into this panel. */
     expansion: () -> Float,
     content: @Composable () -> Unit,
@@ -83,6 +86,8 @@ internal fun PanelDrawer(
     val pushed = remember { Animatable(0f) }
     val onLeft = settings.side == SidebarSide.Left
     val docked = settings.floatingAt == null
+    // Turned sideways, the key is at the top or bottom, and the panel opens right at it instead of beside it.
+    val centered = anchor?.edge?.isSide == false
     val outward = if (onLeft) -1 else 1
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -93,8 +98,8 @@ internal fun PanelDrawer(
         val button = geometry.size(settings).width
         val margin = with(density) { Spacing.medium.toPx() }
         val placement =
-            remember(screen, handle, button, margin, onLeft, docked) {
-                PanelPlacement(screen, handle, button, margin, onLeft, docked)
+            remember(screen, handle, button, margin, onLeft, docked, centered) {
+                PanelPlacement(screen, handle, button, margin, onLeft, docked, centered)
             }
         Box(
             Modifier
@@ -259,6 +264,7 @@ internal class PanelPlacement(
     private val margin: Float,
     private val onLeft: Boolean,
     private val docked: Boolean,
+    private val centered: Boolean = false,
 ) {
     val handleY: Float get() = handle.y
 
@@ -268,9 +274,16 @@ internal class PanelPlacement(
     fun left(width: Float): Float {
         val end = screen.width - width
         if (docked) return if (onLeft) 0f else end
-        // Beside the button, toward the side with more room.
-        val beside = if (onLeft) handle.x + button / 2 else handle.x - button / 2 - width
-        return beside.coerceIn(margin, max(margin, end - margin))
+        val left =
+            when {
+                centered -> handle.x - width / 2
+
+                // Beside the button, toward the side with more room.
+                onLeft -> handle.x + button / 2
+
+                else -> handle.x - button / 2 - width
+            }
+        return left.coerceIn(margin, max(margin, end - margin))
     }
 }
 

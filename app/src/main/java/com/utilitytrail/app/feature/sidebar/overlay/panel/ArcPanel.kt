@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -63,7 +64,9 @@ import com.utilitytrail.app.core.model.InstalledApp
 import com.utilitytrail.app.core.model.SidebarAccent
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.core.model.SidebarSide
+import com.utilitytrail.app.feature.sidebar.key.KeyAnchor
 import com.utilitytrail.app.feature.sidebar.overlay.HandleGeometry
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
@@ -76,6 +79,10 @@ internal fun ArcPanel(
     apps: List<InstalledApp>?,
     settings: SidebarSettings,
     actions: PanelActions,
+    /** The key it opens from, or null for the handle. */
+    anchor: KeyAnchor?,
+    /** The app the key picked. */
+    selected: Int?,
     /** From 0 (fanned out) to 1 (gone, the full panel has taken over). */
     expansion: () -> Float,
     /** Off once the full panel darkens the screen, so the two don't add up. */
@@ -91,19 +98,22 @@ internal fun ArcPanel(
         val density = LocalDensity.current
         val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val metrics = arcMetrics(settings, apps.orEmpty().size, density)
-        val onLeft = settings.side == SidebarSide.Left
-        val center = metrics.fit(HandleGeometry(screen, density.density).center(settings), screen)
+        val edge = anchor?.edge ?: ScreenEdge.of(settings.side)
+        val opensAt = anchor?.pointOn(screen) ?: HandleGeometry(screen, density.density).center(settings)
+        val center = metrics.fit(opensAt, screen, edge)
         val dial = remember(apps?.size, metrics.radius, metrics.tile) { ArcDial(metrics.geometry, scope) }
         DialClicks(dial, enabled = settings.arcHaptics)
         val openAt by rememberUpdatedState { index: Int ->
             apps?.getOrNull(index)?.let { actions.openApp(it.packageName) }
         }
         val aim =
-            remember(dial, onLeft, settings.arcSwipe, apps.isNullOrEmpty()) {
+            remember(dial, edge, settings.arcSwipe, apps.isNullOrEmpty()) {
                 if (!settings.arcSwipe || apps.isNullOrEmpty()) return@remember null
                 val minimum = with(density) { Sizes.arcSwipe.toPx() }
-                ArcAim(dial, onLeft, metrics.radius, minimum) { openAt(it) }
+                ArcAim(dial, edge, metrics.radius, minimum) { openAt(it) }
             }
+        val picked by rememberUpdatedState(selected)
+        LaunchedEffect(dial, selected) { selected?.let(dial::reveal) }
         AimClicks(aim, enabled = settings.arcHaptics)
 
         Box(
@@ -117,12 +127,14 @@ internal fun ArcPanel(
                         indication = null,
                         onClickLabel = stringResource(R.string.sidebar_close),
                         onClick = actions.close,
-                    ).turnsDial(dial, center, onLeft, metrics.radius, aim),
+                    ).turnsDial(dial, center, edge, metrics.radius, aim),
         ) {
             ArcFan(
                 settings = settings,
                 metrics = metrics,
                 center = center,
+                edge = edge,
+                isAtEdge = anchor != null || settings.floatingAt == null,
                 apps = apps,
                 rotation = { dial.rotation },
                 hubProgress = { hub * (1 - expansion()) },
@@ -134,7 +146,7 @@ internal fun ArcPanel(
                     val shown = { progress * (1 - expansion()) }
                     shown
                 },
-                aimedAt = { aim?.target },
+                aimedAt = { aim?.target ?: picked },
                 onOpenApp = actions.openApp,
                 onAddApps = actions.editShortcuts,
                 onExpand = onExpand,
@@ -159,9 +171,15 @@ internal class ArcMetrics(
     fun fit(
         center: Offset,
         screen: Size,
+        edge: ScreenEdge,
     ): Offset {
-        val needed = min(geometry.halfHeight + margin, screen.height / 2)
-        return center.copy(y = center.y.coerceIn(needed, screen.height - needed))
+        val length = if (edge.isSide) screen.height else screen.width
+        val needed = min(geometry.halfHeight + margin, length / 2)
+        return if (edge.isSide) {
+            center.copy(y = center.y.coerceIn(needed, length - needed))
+        } else {
+            center.copy(x = center.x.coerceIn(needed, length - needed))
+        }
     }
 }
 
@@ -196,18 +214,20 @@ internal fun ArcFan(
     hubProgress: () -> Float,
     tileProgress: @Composable (index: Int) -> () -> Float,
     modifier: Modifier = Modifier,
-    /** The app a swipe points at now. */
+    edge: ScreenEdge = ScreenEdge.of(settings.side),
+    /** Whether the edge cuts the button in the middle in half. */
+    isAtEdge: Boolean = settings.floatingAt == null,
+    /** The app a swipe points at, or the key picked. */
     aimedAt: () -> Int? = { null },
     onOpenApp: ((packageName: String) -> Unit)? = null,
     onAddApps: (() -> Unit)? = null,
     onExpand: (() -> Unit)? = null,
 ) {
-    val onLeft = settings.side == SidebarSide.Left
     Box(contentAlignment = AbsoluteAlignment.TopLeft, modifier = modifier.fillMaxSize()) {
-        ArcTrackDrawing(settings, metrics, center, onLeft, rotation, hubProgress)
+        ArcTrackDrawing(settings, metrics, center, edge, rotation, hubProgress)
         if (apps != null && apps.isEmpty()) {
             val progress = tileProgress(0)
-            ArcTile(settings.copy(arcTiles = true), metrics, onLeft, center, angle = {
+            ArcTile(settings.copy(arcTiles = true), metrics, edge, center, angle = {
                 0f
             }, progress = progress, onClick = onAddApps) {
                 Icon(
@@ -227,7 +247,7 @@ internal fun ArcFan(
                     ArcTile(
                         settings = settings,
                         metrics = metrics,
-                        onLeft = onLeft,
+                        edge = edge,
                         center = center,
                         angle = angle,
                         progress = progress,
@@ -240,7 +260,7 @@ internal fun ArcFan(
                 }
             }
         }
-        ArcHub(settings, metrics, center, onLeft, hubProgress, onExpand)
+        ArcHub(settings, metrics, center, edge.takeIf { isAtEdge }, hubProgress, onExpand)
     }
 }
 
@@ -250,7 +270,7 @@ private fun ArcTrackDrawing(
     settings: SidebarSettings,
     metrics: ArcMetrics,
     center: Offset,
-    onLeft: Boolean,
+    edge: ScreenEdge,
     rotation: () -> Float,
     progress: () -> Float,
 ) {
@@ -265,7 +285,7 @@ private fun ArcTrackDrawing(
             drawArc(
                 color = band,
                 alpha = shown * band.alpha,
-                startAngle = if (onLeft) -90f else 90f,
+                startAngle = edge.startAngle,
                 sweepAngle = 180f,
                 useCenter = false,
                 topLeft = center - Offset(radius, radius),
@@ -284,7 +304,7 @@ private fun ArcTrackDrawing(
                     color = dots,
                     alpha = shown * fade * TRACK_OPACITY,
                     radius = Sizes.arcDot.toPx() / 2,
-                    center = center + metrics.geometry.position(angle, onLeft, radius),
+                    center = center + metrics.geometry.position(angle, edge, radius),
                 )
             }
         }
@@ -295,7 +315,7 @@ private fun ArcTrackDrawing(
 private fun ArcTile(
     settings: SidebarSettings,
     metrics: ArcMetrics,
-    onLeft: Boolean,
+    edge: ScreenEdge,
     center: Offset,
     angle: () -> Float,
     progress: () -> Float,
@@ -321,7 +341,7 @@ private fun ArcTile(
                     // Tiles start at the hub and swing out to their place.
                     val out = progress()
                     val half = metrics.tile.toPx() / 2
-                    val middle = center + metrics.geometry.position(angle() * out, onLeft, metrics.radius * out)
+                    val middle = center + metrics.geometry.position(angle() * out, edge, metrics.radius * out)
                     IntOffset((middle.x - half).roundToInt(), (middle.y - half).roundToInt())
                 }.graphicsLayer {
                     val out = progress()
@@ -338,7 +358,8 @@ private fun ArcTile(
                     } else {
                         Modifier
                     },
-                ).then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+                ).picked(aimed, shape)
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .then(modifier),
     ) {
         content()
@@ -351,18 +372,14 @@ private fun ArcHub(
     settings: SidebarSettings,
     metrics: ArcMetrics,
     center: Offset,
-    onLeft: Boolean,
+    /** Null if it is away from the edges. */
+    edge: ScreenEdge?,
     progress: () -> Float,
     onExpand: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
     val ring = if (settings.accent == SidebarAccent.Mono) colors.onSurface else Color(settings.accent.argb)
-    val shift =
-        when {
-            settings.floatingAt != null -> 0.dp
-            onLeft -> metrics.hub / 4
-            else -> -metrics.hub / 4
-        }
+    val shift = edge?.inward ?: Offset.Zero
     Box(
         contentAlignment = Alignment.Center,
         modifier =
@@ -385,10 +402,33 @@ private fun ArcHub(
             painter = painterResource(R.drawable.ic_expand),
             contentDescription = stringResource(R.string.panel_expand),
             tint = colors.onSurface,
-            modifier = Modifier.absoluteOffset(x = shift).size(Sizes.chipIcon),
+            modifier =
+                Modifier
+                    .absoluteOffset(
+                        metrics.hub / 4 * shift.x,
+                        metrics.hub / 4 * shift.y,
+                    ).size(Sizes.chipIcon),
         )
     }
 }
+
+private fun KeyAnchor.pointOn(screen: Size): Offset =
+    when (edge) {
+        ScreenEdge.Left -> Offset(0f, along * screen.height)
+        ScreenEdge.Right -> Offset(screen.width, along * screen.height)
+        ScreenEdge.Top -> Offset(along * screen.width, 0f)
+        ScreenEdge.Bottom -> Offset(along * screen.width, screen.height)
+    }
+
+/** Where the half circle starts, going clockwise from the right as canvases count. */
+private val ScreenEdge.startAngle: Float
+    get() =
+        when (this) {
+            ScreenEdge.Left -> -90f
+            ScreenEdge.Right -> 90f
+            ScreenEdge.Top -> 0f
+            ScreenEdge.Bottom -> 180f
+        }
 
 /** Opens one tile after the other with a slight overshoot, and closes all at once. */
 private fun fanSpec(

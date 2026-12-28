@@ -30,6 +30,7 @@ class SettingsScreenTest {
                     onDynamicColorChange = {},
                     onOpenLink = opened::add,
                     onOpenPrivacyPolicy = { opened += "privacy" },
+                    onOpenTerms = { opened += "terms" },
                     onOpenIntro = { opened += "intro" },
                     onBack = {},
                 )
@@ -37,6 +38,7 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        composeRule.onNodeWithText("Terms and conditions").performScrollTo().performClick()
         composeRule.onNodeWithText("Introduction").performScrollTo().performClick()
         composeRule.onNodeWithText("Source code").performScrollTo().performClick()
         composeRule.onNodeWithText("Send feedback").performScrollTo().performClick()
@@ -49,6 +51,7 @@ class SettingsScreenTest {
         assertThat(opened)
             .containsExactly(
                 "privacy",
+                "terms",
                 "intro",
                 "https://github.com/TrendySloth1001/utility-trail",
                 "https://github.com/TrendySloth1001/utility-trail/issues",

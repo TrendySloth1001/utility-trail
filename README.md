@@ -48,6 +48,10 @@ Made for Nothing phones, in the Nothing spirit. Free, open source, and private: 
 - **Quick controls.** Volume, brightness, mute, Do Not Disturb, rotation lock, keep awake, flashlight, timer and music.
 - **Live stats.** Battery heat, CPU speed, memory, refresh rate and download speed as clean graphs, or as a small
   readout that stays on screen. Real game FPS is an [optional extra](#game-fps-optional).
+- **Essential Key.** On Nothing phones, use the sidebar without touching the screen. Press to open it right next to the
+  button, press again to move through your apps, hold to open the one you picked, and press twice to close. Every press
+  is yours to change: open any app, take a screenshot, flashlight, music and more. You can hide the handle, and
+  [stop Essential Space](#essential-key-and-essential-space) from getting in the way.
 - **Clipboard shelf.** Keep up to 20 texts at hand, such as room codes.
 - **Only what you need.** Leave controls, stats or the clipboard out of the panel.
 - **Your look.** Handle style, size and color, panel color and transparency, icon size, and more.
@@ -82,6 +86,15 @@ Floating windows rely on a system option that isn't public, so a system update c
 Online games with anti-cheat may react to anything drawn over them. I can't promise how a particular game treats it, so
 use it there at your own risk.
 
+## Essential Key and Essential Space
+
+Nothing OS also passes the button to Essential Space, so it can open while you use it. In the
+app, **Essential Key > Stop Essential Space** is one switch: on stops Nothing's Essential apps, off puts each one back the way
+it was. The first time, you pair the app with your phone's own wireless debugging, without a computer or another app. It
+connects only to the phone itself and can only switch those apps. Your notes stay on the phone. Turn the switch off
+before you uninstall Utility Trail. The pairing is new and has had little testing. Only the Phone (3) has been tried for real; on other phones the position of the
+button comes from photos, and you can adjust it.
+
 ## Game FPS (optional)
 
 Android doesn't let apps see another app's frame rate. If you want it, run this once from a computer with
@@ -98,8 +111,8 @@ computer you can use [Shizuku](https://shizuku.rikka.app/) instead. This part is
 
 **We don't collect, upload, sell, share or forward any data.** The app goes online only to get its own updates from GitHub,
 when you ask or if you turn on automatic checks. There are no accounts, ads or trackers, and what you save stays on your phone until you uninstall. The full
-[privacy policy](docs/privacy-policy.md) lists every permission and why it's there. It's in the app too, under Settings. The
-[terms and conditions](docs/terms.md) cover using it.
+[privacy policy](docs/privacy-policy.md) lists every permission and why it's there. The
+[terms and conditions](docs/terms.md) cover using it. Both are in the app too, under Settings.
 
 ## What it won't do
 
@@ -117,7 +130,10 @@ Install JDK 17 and the Android SDK, then:
 
 ## License
 
-[Apache License 2.0](LICENSE). The bundled fonts, Doto, Space Grotesk and Space Mono, are under the SIL Open Font License.
+[Apache License 2.0](LICENSE). The bundled fonts, Doto, Space Grotesk and Space Mono, are under the SIL Open Font License. The pairing uses
+[libadb-android](https://github.com/MuntashirAkon/libadb-android), [spake2-java](https://github.com/MuntashirAkon/spake2-java)
+(LGPL-3.0), [Conscrypt](https://github.com/google/conscrypt) and Bouncy Castle; their
+[notices](app/src/github/assets/licenses/pairing-libraries.txt) ship in the app.
 
 This is an independent community project. It is not made or endorsed by Nothing Technology. Product names and logos
 belong to their owners.

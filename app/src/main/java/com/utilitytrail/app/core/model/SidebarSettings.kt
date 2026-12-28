@@ -33,6 +33,14 @@ data class SidebarSettings(
     val hiddenSections: Set<PanelSection> = emptySet(),
     /** Keeps live stats on screen while the panel is closed. */
     val showHud: Boolean = false,
+    /** Opens the panel with the Essential Key of a Nothing phone, next to that key. */
+    val essentialKey: Boolean = false,
+    val keyWhileClosed: KeyMap = KeyMap.WhileClosed,
+    val keyWhileOpen: KeyMap = KeyMap.WhileOpen,
+    /** How far down the phone the key is, from 0 to 1, if the user corrected it. Null uses the phone's own value. */
+    val keyHeight: Float? = null,
+    /** Leaves only the key to open the panel. Without the key the handle always shows. */
+    val hideHandle: Boolean = false,
     /** Package names in the order they appear in the panel. */
     val shortcuts: List<String> = listOf("com.whatsapp", "com.instagram.android"),
     /** Apps the user marked as games that Android doesn't list as games. */
@@ -40,6 +48,9 @@ data class SidebarSettings(
     /** Games the user doesn't want the sidebar in. */
     val removedGames: Set<String> = emptySet(),
 ) {
+    /** Without a way to open the sidebar with the key, the handle has to stay. */
+    val canHideHandle: Boolean get() = essentialKey && keyWhileClosed.has(KeyAction.OpenSidebar)
+
     fun isGame(
         packageName: String,
         isGameByDefault: Boolean,

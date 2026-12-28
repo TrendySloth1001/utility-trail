@@ -8,6 +8,7 @@ import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
 import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
+import com.utilitytrail.app.feature.sidebar.key.KeyAnchor
 import com.utilitytrail.app.feature.sidebar.stats.PerformanceSample
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,6 +22,10 @@ data class PanelState(
     val sessionStartedAt: Long?,
     /** Where the user left off, so a control they use often is one tap away. */
     val startTab: PanelTab = PanelTab.Apps,
+    /** The key it was opened with, or null for the handle. */
+    val anchor: KeyAnchor? = null,
+    /** The app the key picked. Goes around, so it can be below zero or past the last app. */
+    val selection: Int? = null,
 )
 
 enum class PanelTab(

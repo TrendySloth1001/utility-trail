@@ -22,6 +22,7 @@ import com.utilitytrail.app.core.model.PanelLayout
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
 import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,10 +91,10 @@ class ArcPanelTest {
     fun `keeps every app apart and within reach`() {
         for (count in 1..20) {
             val arc = ArcGeometry(count, radius = 112f, tile = 56f)
-            val first = arc.position(arc.angle(0, arc.start), onLeft = true)
+            val first = arc.position(arc.angle(0, arc.start), ScreenEdge.Left)
             assertThat(first.x).isAtLeast(56f / 2)
             if (count > 1) {
-                val second = arc.position(arc.angle(1, arc.start), onLeft = true)
+                val second = arc.position(arc.angle(1, arc.start), ScreenEdge.Left)
                 assertThat((second - first).getDistance()).isAtLeast(56f)
             }
         }
@@ -159,10 +160,10 @@ class ArcPanelTest {
     fun `follows the finger on both sides`() {
         val down = Offset(0f, 10f)
 
-        assertThat(dragDegrees(Offset(100f, 0f), down, onLeft = true, radius = 100f)).isGreaterThan(5f)
-        assertThat(dragDegrees(Offset(-100f, 0f), down, onLeft = false, radius = 100f)).isGreaterThan(5f)
+        assertThat(dragDegrees(Offset(100f, 0f), down, ScreenEdge.Left, radius = 100f)).isGreaterThan(5f)
+        assertThat(dragDegrees(Offset(-100f, 0f), down, ScreenEdge.Right, radius = 100f)).isGreaterThan(5f)
         // Straight away from the center doesn't turn it.
-        assertThat(dragDegrees(Offset(100f, 0f), Offset(10f, 0f), onLeft = true, radius = 100f)).isEqualTo(0f)
+        assertThat(dragDegrees(Offset(100f, 0f), Offset(10f, 0f), ScreenEdge.Left, radius = 100f)).isEqualTo(0f)
     }
 
     @Test
@@ -232,6 +233,18 @@ class ArcPanelTest {
             swipe(start, start + Offset(0f, distance), durationMillis = 2000)
         }
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun `fans into the screen from every edge`() {
+        val arc = ArcGeometry(count = 3, radius = 100f, tile = 40f)
+        ScreenEdge.entries.forEach { edge ->
+            val inward = arc.position(0f, edge)
+            assertThat((inward - edge.inward * 100f).getDistance()).isLessThan(0.1f)
+            // A small move toward growing angles turns it by just as much.
+            val moved = arc.position(1f, edge)
+            assertThat(dragDegrees(inward, moved - inward, edge, radius = 100f)).isWithin(0.1f).of(1f)
+        }
     }
 
     private fun middle() =

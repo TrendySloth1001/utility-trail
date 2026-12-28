@@ -20,6 +20,9 @@ object Sizes {
     val leadingIcon = 40.dp
     val avatar = 64.dp
     val headerIcon = 88.dp
+    val pickedRing = 2.dp
+    val keyPictureWidth = 84.dp
+    val keyPictureHeight = 144.dp
     val icon = 20.dp
     val divider = 1.dp
     val appIconMini = 24.dp

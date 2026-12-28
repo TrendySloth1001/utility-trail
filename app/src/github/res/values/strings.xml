@@ -5,4 +5,10 @@
     <string name="demo_data_sent_body">The app goes online only for its own updates.</string>
     <string name="privacy_no_internet">Online just to update</string>
     <string name="privacy_summary">Utility Trail doesn\'t collect, upload, sell, share or forward anything about you or your phone. It goes online only to get its own updates from GitHub, when you ask or if you turn on automatic checks. There are no accounts, ads or trackers.</string>
+    <string name="key_service_summary">Opens the sidebar with the button on your phone</string>
+    <string name="key_service_description">Reacts to the Essential Key of Nothing phones to open your sidebar or do what you chose for it. It can\'t read your screen, passes every other button on, and stores or sends nothing.</string>
+    <string name="pairing_code_invalid">The code has 6 digits. Try again</string>
+    <string name="pairing_done">Paired and done. From now on, just use the switch in Utility Trail.</string>
+    <string name="pairing_enter_code">Enter code</string>
+    <string name="pairing_code">Pairing code</string>
 </resources>

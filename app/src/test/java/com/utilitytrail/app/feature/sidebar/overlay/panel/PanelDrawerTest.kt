@@ -52,6 +52,8 @@ class PanelDrawerTest {
 
         val right = PanelPlacement(screen, Offset(1500f, 500f), 60f, 16f, onLeft = false, docked = false)
         assertThat(right.left(400f)).isEqualTo(1070f)
+        val under = PanelPlacement(screen, Offset(900f, 0f), 60f, 16f, onLeft = false, docked = false, centered = true)
+        assertThat(under.left(400f)).isEqualTo(700f)
         val left = PanelPlacement(screen, Offset(300f, 500f), 60f, 16f, onLeft = true, docked = false)
         assertThat(left.left(400f)).isEqualTo(330f)
     }

@@ -56,6 +56,7 @@ import com.utilitytrail.app.core.designsystem.component.ToggleChip
 import com.utilitytrail.app.core.designsystem.theme.Palette
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
 import com.utilitytrail.app.core.designsystem.theme.numeric
+import com.utilitytrail.app.feature.sidebar.overlay.ScreenEdge
 import com.utilitytrail.app.feature.sidebar.overlay.panel.ArcGeometry
 
 /**
@@ -241,7 +242,7 @@ internal fun DemoArc(
     val geometry = ArcGeometry(count = DemoApps.size, radius = radius, tile = tile)
     Box(Modifier.fillMaxSize()) {
         DemoApps.forEachIndexed { index, (icon, color) ->
-            val at = center + geometry.position(geometry.angle(index, 0f) * shown, onLeft = false, radius * shown)
+            val at = center + geometry.position(geometry.angle(index, 0f) * shown, ScreenEdge.Right, radius * shown)
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,

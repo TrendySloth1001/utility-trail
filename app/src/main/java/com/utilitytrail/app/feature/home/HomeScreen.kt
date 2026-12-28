@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +62,7 @@ import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
 import com.utilitytrail.app.core.designsystem.theme.wordmark
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.appearance.SidebarPreview
+import com.utilitytrail.app.feature.sidebar.key.hasEssentialKey
 
 @Composable
 fun HomeRoute(
@@ -69,12 +71,15 @@ fun HomeRoute(
     onOpenGames: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFrameRate: () -> Unit,
+    onOpenEssentialKey: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val newerVersion by viewModel.newerVersion.collectAsStateWithLifecycle(initialValue = null)
+    val hearsKey by viewModel.hearsKey.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val hasKey = remember { hasEssentialKey() }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -88,6 +93,8 @@ fun HomeRoute(
         onAllowOverlay = { context.openPermissionSettings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) },
         onAllowUsage = { context.openPermissionSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
         onOpenFrameRate = onOpenFrameRate,
+        onOpenEssentialKey = onOpenEssentialKey.takeIf { hasKey },
+        hearsKey = hearsKey,
         onOpenShortcuts = onOpenShortcuts,
         onOpenGames = onOpenGames,
         onOpenAppearance = onOpenAppearance,
@@ -121,6 +128,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** Null if the app is up to date as far as it knows. */
     newerVersion: String? = null,
+    /** Null on phones without that key. */
+    onOpenEssentialKey: (() -> Unit)? = null,
+    hearsKey: Boolean = false,
 ) {
     AppScaffold(
         title = stringResource(R.string.app_name),
@@ -160,6 +170,8 @@ fun HomeScreen(
                     onOpenGames = onOpenGames,
                     onOpenAppearance = onOpenAppearance,
                     onOpenFrameRate = onOpenFrameRate,
+                    onOpenEssentialKey = onOpenEssentialKey,
+                    hearsKey = hearsKey,
                 )
                 SectionLabel(stringResource(R.string.how_to_title))
                 HowTo(supportsFloatingWindows = uiState.supportsFloatingWindows)
@@ -273,6 +285,8 @@ private fun CustomizeRows(
     onOpenGames: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFrameRate: () -> Unit,
+    onOpenEssentialKey: (() -> Unit)?,
+    hearsKey: Boolean,
 ) {
     val shortcutCount = uiState.shortcuts.size
     Tile {
@@ -289,6 +303,22 @@ private fun CustomizeRows(
             body = stringResource(R.string.appearance_body),
             onClick = onOpenAppearance,
         )
+        if (onOpenEssentialKey != null) {
+            TileDivider()
+            LinkRow(
+                icon = R.drawable.ic_key,
+                title = stringResource(R.string.key_title),
+                body =
+                    stringResource(
+                        when {
+                            !uiState.sidebar.essentialKey -> R.string.key_row_off
+                            !hearsKey -> R.string.key_row_waiting
+                            else -> R.string.key_row_on
+                        },
+                    ),
+                onClick = onOpenEssentialKey,
+            )
+        }
         if (!uiState.sidebar.showEverywhere) {
             TileDivider()
             LinkRow(

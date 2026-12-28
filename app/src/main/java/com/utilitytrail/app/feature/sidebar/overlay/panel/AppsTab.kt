@@ -14,14 +14,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,8 @@ internal fun ColumnScope.AppsTab(
     apps: List<InstalledApp>?,
     settings: SidebarSettings,
     actions: PanelActions,
+    /** The app the key picked. */
+    selected: Int?,
 ) {
     if (apps == null) return
     if (apps.isEmpty()) {
@@ -58,13 +63,26 @@ internal fun ColumnScope.AppsTab(
         }
         return
     }
+    val grid = rememberLazyGridState()
+    LaunchedEffect(selected) {
+        val inView = grid.layoutInfo.visibleItemsInfo
+        // The first and last one may be cut off.
+        if (selected != null && inView.drop(1).dropLast(1).none { it.index == selected }) {
+            grid.animateScrollToItem((selected - COLUMNS).coerceAtLeast(0))
+        }
+    }
     LazyVerticalGrid(
+        state = grid,
         columns = GridCells.Fixed(COLUMNS),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
         modifier = Modifier.weight(1f),
     ) {
-        items(apps, key = { it.packageName }) { app ->
-            GridTile(label = app.label, onClick = { actions.openApp(app.packageName) }) {
+        itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+            GridTile(
+                label = app.label,
+                onClick = { actions.openApp(app.packageName) },
+                isPicked = index == selected,
+            ) {
                 AppIcon(
                     packageName = app.packageName,
                     modifier =
@@ -99,6 +117,7 @@ private fun GridTile(
     label: String,
     onClick: () -> Unit,
     quiet: Boolean = false,
+    isPicked: Boolean = false,
     icon: @Composable () -> Unit,
 ) {
     Column(
@@ -106,6 +125,7 @@ private fun GridTile(
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
+                .picked(isPicked, MaterialTheme.shapes.medium)
                 .clickable(onClick = onClick)
                 .padding(horizontal = Spacing.extraSmall, vertical = Spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -127,19 +147,29 @@ internal fun SlimPanel(
     apps: List<InstalledApp>,
     settings: SidebarSettings,
     actions: PanelActions,
+    selected: Int?,
     onExpand: () -> Unit,
 ) {
     Column(
         modifier = Modifier.heightIn(max = Sizes.panelHeight).padding(Spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-            items(apps, key = { it.packageName }) { app ->
+        val list = rememberLazyListState()
+        LaunchedEffect(selected) {
+            val inView = list.layoutInfo.visibleItemsInfo
+            // The first and last one may be cut off.
+            if (selected != null && inView.drop(1).dropLast(1).none { it.index == selected }) {
+                list.animateScrollToItem((selected - 1).coerceAtLeast(0))
+            }
+        }
+        LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false)) {
+            itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
                 AppIcon(
                     packageName = app.packageName,
                     modifier =
                         Modifier
                             .clip(MaterialTheme.shapes.medium)
+                            .picked(index == selected, MaterialTheme.shapes.medium)
                             .clickable { actions.openApp(app.packageName) }
                             .semantics { contentDescription = app.label }
                             .padding(Spacing.small)

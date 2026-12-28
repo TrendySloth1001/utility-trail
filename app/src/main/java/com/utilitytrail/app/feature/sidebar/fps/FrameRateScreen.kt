@@ -35,7 +35,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.utilitytrail.app.R
 import com.utilitytrail.app.core.designsystem.component.AppScaffold
+import com.utilitytrail.app.core.designsystem.component.CommandLine
 import com.utilitytrail.app.core.designsystem.component.LeadingIcon
+import com.utilitytrail.app.core.designsystem.component.NumberedStep
 import com.utilitytrail.app.core.designsystem.component.ScreenColumn
 import com.utilitytrail.app.core.designsystem.component.SectionLabel
 import com.utilitytrail.app.core.designsystem.component.Tile
@@ -167,9 +169,9 @@ private fun DirectTile(
             when (status) {
                 DirectStatus.NotGranted -> {
                     Text(stringResource(R.string.fps_direct_body), style = MaterialTheme.typography.bodyMedium)
-                    Step(number = 1, text = stringResource(R.string.fps_step_debugging))
-                    Step(number = 2, text = stringResource(R.string.fps_step_command))
-                    Command(command = command, onCopy = onCopyCommand)
+                    NumberedStep(number = 1, text = stringResource(R.string.fps_step_debugging))
+                    NumberedStep(number = 2, text = stringResource(R.string.fps_step_command))
+                    CommandLine(command = command, onCopy = onCopyCommand)
                     Button(onClick = onCheckAgain, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.fps_check))
                     }
@@ -195,52 +197,6 @@ private fun DirectTile(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun Step(
-    number: Int,
-    text: String,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.compact)) {
-        Text(
-            text = number.toString(),
-            style = MaterialTheme.typography.numeric,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text = text, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun Command(
-    command: String,
-    onCopy: () -> Unit,
-) {
-    var copied by remember { mutableStateOf(false) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(start = Spacing.compact, top = Spacing.extraSmall, bottom = Spacing.extraSmall),
-    ) {
-        Text(
-            text = command,
-            style = MaterialTheme.typography.numericSmall,
-            modifier = Modifier.weight(1f).padding(vertical = Spacing.small),
-        )
-        TextButton(
-            onClick = {
-                onCopy()
-                copied = true
-            },
-        ) {
-            Text(stringResource(if (copied) R.string.clips_copied else R.string.clips_copy))
         }
     }
 }

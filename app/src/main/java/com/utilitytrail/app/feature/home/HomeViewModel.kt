@@ -12,6 +12,7 @@ import com.utilitytrail.app.feature.sidebar.FloatingAppLauncher
 import com.utilitytrail.app.feature.sidebar.SidebarPermissions
 import com.utilitytrail.app.feature.sidebar.SidebarStarter
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateAccess
+import com.utilitytrail.app.feature.sidebar.key.EssentialKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,9 +49,13 @@ class HomeViewModel
         private val starter: SidebarStarter,
         private val frameRateAccess: FrameRateAccess,
         launcher: FloatingAppLauncher,
+        essentialKey: EssentialKey,
         updater: AppUpdater,
     ) : ViewModel() {
         val newerVersion = if (BuildConfig.SELF_UPDATE) updater.newerVersion else flowOf(null)
+
+        /** Whether Android passes the Essential Key on to this app. */
+        val hearsKey = essentialKey.isConnected
 
         private val device = MutableStateFlow<DeviceState?>(null)
 

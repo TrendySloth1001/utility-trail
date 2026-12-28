@@ -31,27 +31,12 @@ fun PrivacyScreen(
 ) {
     AppScaffold(title = stringResource(R.string.privacy_title), onBack = onBack, modifier = modifier) { innerPadding ->
         ScreenColumn(innerPadding) {
-            Tile {
-                Column(
-                    modifier = Modifier.padding(Spacing.large),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                ) {
-                    Text(
-                        text = stringResource(R.string.privacy_headline),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text = stringResource(R.string.privacy_summary),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Summary(R.string.privacy_headline, R.string.privacy_summary)
             Section(
                 R.string.privacy_on_phone,
                 R.string.privacy_settings to R.string.privacy_settings_body,
                 R.string.privacy_clips to R.string.privacy_clips_body,
+                *only(BuildConfig.ESSENTIAL_KEY, R.string.key_title to R.string.privacy_key_setup_body),
                 R.string.privacy_delete to R.string.privacy_delete_body,
             )
             Section(
@@ -63,40 +48,26 @@ fun PrivacyScreen(
                 R.string.privacy_app_list to R.string.privacy_app_list_body,
                 R.string.privacy_background to R.string.privacy_background_body,
                 R.string.fps_title to R.string.privacy_fps_body,
-                *ifSelfUpdating(R.string.privacy_install to R.string.privacy_install_body),
+                *only(BuildConfig.ESSENTIAL_KEY, R.string.privacy_key to R.string.privacy_key_body),
+                *only(BuildConfig.ESSENTIAL_KEY, R.string.privacy_wireless to R.string.privacy_wireless_body),
+                *only(BuildConfig.SELF_UPDATE, R.string.privacy_install to R.string.privacy_install_body),
             )
             Section(
                 R.string.privacy_more,
-                *ifSelfUpdating(R.string.privacy_updates to R.string.privacy_updates_body),
+                *only(BuildConfig.SELF_UPDATE, R.string.privacy_updates to R.string.privacy_updates_body),
                 R.string.privacy_links to R.string.privacy_links_body,
                 R.string.privacy_changes to R.string.privacy_changes_body,
             )
-            Text(
-                text = stringResource(R.string.privacy_date),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(Spacing.medium),
-            )
+            LastUpdated()
         }
     }
 }
 
-private fun ifSelfUpdating(row: Pair<Int, Int>): Array<Pair<Int, Int>> =
-    if (BuildConfig.SELF_UPDATE) arrayOf(row) else emptyArray()
-
-@Composable
-private fun Section(
-    @StringRes title: Int,
-    vararg rows: Pair<Int, Int>,
-) {
-    SectionLabel(stringResource(title))
-    Tile {
-        rows.forEachIndexed { index, (name, body) ->
-            if (index > 0) TileDivider()
-            TileRow(title = stringResource(name), body = stringResource(body))
-        }
-    }
-}
+/** The Play Store edition leaves some things out. */
+internal fun only(
+    included: Boolean,
+    row: Pair<Int, Int>,
+): Array<Pair<Int, Int>> = if (included) arrayOf(row) else emptyArray()
 
 @PreviewLightDark
 @Composable

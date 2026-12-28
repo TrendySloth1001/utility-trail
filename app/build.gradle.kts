@@ -40,8 +40,8 @@ android {
             libs.versions.targetSdk
                 .get()
                 .toInt()
-        versionCode = 7
-        versionName = "0.4.2"
+        versionCode = 8
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -62,10 +62,13 @@ android {
             dimension = "store"
             isDefault = true
             buildConfigField("boolean", "SELF_UPDATE", "true")
+            // Needs an accessibility service, which Google Play only accepts for a few kinds of apps.
+            buildConfigField("boolean", "ESSENTIAL_KEY", "true")
         }
         create("play") {
             dimension = "store"
             buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("boolean", "ESSENTIAL_KEY", "false")
         }
     }
 
@@ -91,6 +94,16 @@ android {
         aidl = true
         buildConfig = true
         compose = true
+    }
+
+    packaging {
+        // Every phone with the Essential Key is arm64. The others never load this large library.
+        jniLibs.excludes +=
+            listOf(
+                "armeabi-v7a",
+                "x86",
+                "x86_64",
+            ).flatMap { listOf("lib/$it/libconscrypt_jni.so", "lib/$it/libspake2.so") }
     }
 
     testOptions {
@@ -124,6 +137,10 @@ dependencies {
     implementation(libs.shizuku.provider)
     ksp(libs.hilt.compiler)
 
+    // Pairs with the phone's own wireless debugging, to stop Essential Space without a computer.
+    "githubImplementation"(libs.conscrypt.android)
+    "githubImplementation"(libs.libadb.android)
+
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
@@ -135,4 +152,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.truth)
     testImplementation(libs.turbine)
+}
+
+// Robolectric brings its own build of Conscrypt for computers.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "org.conscrypt", module = "conscrypt-android")
 }

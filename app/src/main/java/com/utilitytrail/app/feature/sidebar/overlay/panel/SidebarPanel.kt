@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +51,8 @@ import com.utilitytrail.app.core.model.PanelLayout
 import com.utilitytrail.app.core.model.PanelTheme
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.core.model.SidebarSide
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -66,6 +71,8 @@ fun SidebarPanel(
         val installed = actions.loadApps().associateBy { it.packageName }
         value = state.settings.shortcuts.mapNotNull(installed::get)
     }
+    val selected = state.selection?.takeUnless { apps.isNullOrEmpty() }?.mod(apps.orEmpty().size)
+    SelectionClicks(state)
     val transition = rememberTransition(visible, label = "panel")
     var expanded by remember { mutableStateOf(false) }
     val settings = state.settings
@@ -81,6 +88,8 @@ fun SidebarPanel(
             apps = apps,
             settings = settings,
             actions = actions,
+            anchor = state.anchor,
+            selected = selected,
             expansion = { expansion },
             dimsScreen = !expanded,
             onExpand = { expanded = true },
@@ -93,6 +102,7 @@ fun SidebarPanel(
         transition = transition,
         settings = settings,
         onClose = actions.close,
+        anchor = state.anchor,
         expansion = { if (settings.panelLayout == PanelLayout.Arc) expansion else 1f },
     ) {
         // Grows from the screen edge when the slim panel turns into the full one.
@@ -107,10 +117,11 @@ fun SidebarPanel(
                     apps = apps.orEmpty(),
                     settings = settings,
                     actions = actions,
+                    selected = selected,
                     onExpand = { expanded = true },
                 )
             } else {
-                FullPanel(apps = apps, state = state, actions = actions, onLeft = onLeft)
+                FullPanel(apps = apps, selected = selected, state = state, actions = actions, onLeft = onLeft)
             }
         }
     }
@@ -119,6 +130,7 @@ fun SidebarPanel(
 @Composable
 private fun FullPanel(
     apps: List<InstalledApp>?,
+    selected: Int?,
     state: PanelState,
     actions: PanelActions,
     onLeft: Boolean,
@@ -127,10 +139,12 @@ private fun FullPanel(
     var chosen by remember { mutableStateOf(state.startTab) }
     // The tab used last may have been left out since.
     val tab = chosen.takeIf { it in tabs } ?: PanelTab.Apps
-    val select = { selected: PanelTab ->
-        chosen = selected
-        actions.onTabChange(selected)
+    val select = { picked: PanelTab ->
+        chosen = picked
+        actions.onTabChange(picked)
     }
+    // The key moves through the apps, so they have to be in view.
+    LaunchedEffect(state.selection) { if (state.selection != null) chosen = PanelTab.Apps }
 
     Row(modifier = Modifier.width(Sizes.panelWidth).heightIn(max = Sizes.panelHeight)) {
         // Tabs sit next to the screen edge, within reach of the thumb.
@@ -142,7 +156,7 @@ private fun FullPanel(
         ) {
             PanelHeader(title = stringResource(tab.title))
             when (tab) {
-                PanelTab.Apps -> AppsTab(apps = apps, settings = state.settings, actions = actions)
+                PanelTab.Apps -> AppsTab(apps, state.settings, actions, selected)
                 PanelTab.Stats -> StatsTab(stats = state.stats, sessionStartedAt = state.sessionStartedAt)
                 PanelTab.Controls -> ControlsTab(state = state, actions = actions)
                 PanelTab.Clipboard -> ClipsTab(clips = state.clips, actions = actions)
@@ -198,6 +212,31 @@ private fun TabRail(
     }
 }
 
+/** A click each time the key moves on to another app. */
+@Composable
+private fun SelectionClicks(state: PanelState) {
+    val view = LocalView.current
+    val current by rememberUpdatedState(state)
+    LaunchedEffect(view) {
+        snapshotFlow { current.selection }
+            .drop(1)
+            .filterNotNull()
+            .collect { if (current.settings.arcHaptics) view.click(isStart = false) }
+    }
+}
+
+/** Marks the app the key picked. */
+@Composable
+internal fun Modifier.picked(
+    isPicked: Boolean,
+    shape: Shape,
+): Modifier {
+    val strength by animateFloatAsState(if (isPicked) 1f else 0f, label = "picked")
+    val color = MaterialTheme.colorScheme.onSurface
+    return background(color.copy(alpha = strength * PICKED_OPACITY), shape)
+        .border(Sizes.pickedRing, color.copy(alpha = strength), shape)
+}
+
 /** Without the panel's transparency. */
 @Composable
 internal fun panelColor(settings: SidebarSettings): Color =
@@ -205,4 +244,5 @@ internal fun panelColor(settings: SidebarSettings): Color =
 
 /** Quiet background for blocks inside the panel; it follows the panel's transparency. */
 internal const val BLOCK_OPACITY = 0.07f
+private const val PICKED_OPACITY = 0.14f
 private const val EXPAND_MILLIS = 220
