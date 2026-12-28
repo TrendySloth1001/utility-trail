@@ -98,7 +98,8 @@ computer you can use [Shizuku](https://shizuku.rikka.app/) instead. This part is
 
 **We don't collect, upload, sell, share or forward any data.** The app goes online only to get its own updates from GitHub,
 when you ask or if you turn on automatic checks. There are no accounts, ads or trackers, and what you save stays on your phone until you uninstall. The full
-[privacy policy](docs/privacy-policy.md) lists every permission and why it's there. It's in the app too, under Settings.
+[privacy policy](docs/privacy-policy.md) lists every permission and why it's there. It's in the app too, under Settings. The
+[terms and conditions](docs/terms.md) cover using it.
 
 ## What it won't do
 
