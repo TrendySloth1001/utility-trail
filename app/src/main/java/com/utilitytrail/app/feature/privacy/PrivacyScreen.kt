@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.utilitytrail.app.BuildConfig
 import com.utilitytrail.app.R
 import com.utilitytrail.app.core.designsystem.component.AppScaffold
 import com.utilitytrail.app.core.designsystem.component.ScreenColumn
@@ -58,12 +59,15 @@ fun PrivacyScreen(
                 R.string.permission_overlay to R.string.privacy_overlay_body,
                 R.string.permission_usage to R.string.privacy_usage_body,
                 R.string.privacy_dnd to R.string.privacy_dnd_body,
+                R.string.privacy_brightness to R.string.privacy_brightness_body,
                 R.string.privacy_app_list to R.string.privacy_app_list_body,
                 R.string.privacy_background to R.string.privacy_background_body,
                 R.string.fps_title to R.string.privacy_fps_body,
+                *ifSelfUpdating(R.string.privacy_install to R.string.privacy_install_body),
             )
             Section(
                 R.string.privacy_more,
+                *ifSelfUpdating(R.string.privacy_updates to R.string.privacy_updates_body),
                 R.string.privacy_links to R.string.privacy_links_body,
                 R.string.privacy_changes to R.string.privacy_changes_body,
             )
@@ -76,6 +80,9 @@ fun PrivacyScreen(
         }
     }
 }
+
+private fun ifSelfUpdating(row: Pair<Int, Int>): Array<Pair<Int, Int>> =
+    if (BuildConfig.SELF_UPDATE) arrayOf(row) else emptyArray()
 
 @Composable
 private fun Section(

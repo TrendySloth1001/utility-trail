@@ -24,7 +24,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Format, lint, test and build
-        run: ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleRelease
+        run: ./gradlew spotlessCheck lintGithubDebug lintPlayDebug testGithubDebugUnitTest assembleGithubDebug assembleGithubRelease assemblePlayRelease
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7

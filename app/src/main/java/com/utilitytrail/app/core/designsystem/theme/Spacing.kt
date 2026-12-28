@@ -37,6 +37,9 @@ object Sizes {
     val arcIcon = 36.dp
     val arcRing = 2.dp
     val arcDot = 3.dp
+
+    /** How far a swipe goes before it points at an app. */
+    val arcSwipe = 24.dp
     val chipPadding = 12.dp
     val chipIcon = 18.dp
     val sparklineLarge = 48.dp

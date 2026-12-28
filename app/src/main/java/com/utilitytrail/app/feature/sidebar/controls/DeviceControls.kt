@@ -3,11 +3,15 @@ package com.utilitytrail.app.feature.sidebar.controls
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.database.ContentObserver
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -25,8 +29,11 @@ data class ControlsState(
     /** Media volume from 0 to 1. */
     val volume: Float = 0f,
     val muted: Boolean = false,
-    /** From 0 to 1, or null to leave brightness to the system. */
-    val brightness: Float? = null,
+    /** The phone's own brightness as a slider position from 0 to 1. */
+    val brightness: Float = 0f,
+    val autoBrightness: Boolean = false,
+    /** Android lets the user decide which apps may change the brightness. */
+    val canSetBrightness: Boolean = false,
     val keepAwake: Boolean = false,
     /** Keeps the screen the way it is turned now. */
     val rotationLocked: Boolean = false,
@@ -38,8 +45,8 @@ data class ControlsState(
 )
 
 /**
- * The quick controls. Brightness, keep-awake and rotation lock only apply while the sidebar is on screen, so they are carried out by
- * its window and need no permission to change system settings.
+ * The quick controls. Keep-awake and rotation lock only apply while the sidebar is on screen, so they are carried out by
+ * its window. Brightness is the phone's own setting: a window that sets it would lock the system's slider.
  */
 @Singleton
 class DeviceControls
@@ -57,8 +64,46 @@ class DeviceControls
         private val mutableState = MutableStateFlow(ControlsState(hasFlashlight = flashCamera != null))
         val state: StateFlow<ControlsState> = mutableState.asStateFlow()
 
-        /** Volume and Do Not Disturb can change outside the app. */
+        private val brightnessObserver =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = readBrightness()
+            }
+
+        /** Follows the system's brightness slider. Only needed while the panel shows its own. */
+        fun followBrightness(on: Boolean) {
+            val resolver = context.contentResolver
+            resolver.unregisterContentObserver(brightnessObserver)
+            if (!on) return
+            listOf(Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE).forEach {
+                resolver.registerContentObserver(Settings.System.getUriFor(it), false, brightnessObserver)
+            }
+            readBrightness()
+        }
+
+        private fun readBrightness() {
+            val resolver = context.contentResolver
+            val stored = Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS, 0)
+            val mode =
+                Settings.System.getInt(
+                    resolver,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                )
+            mutableState.update {
+                it.copy(
+                    // The stored value is coarser than the slider, so keep the exact position if it still fits.
+                    brightness =
+                        it.brightness.takeIf { shown -> BrightnessScale.toStored(shown) == stored }
+                            ?: BrightnessScale.toSlider(stored),
+                    autoBrightness = mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+                    canSetBrightness = Settings.System.canWrite(context),
+                )
+            }
+        }
+
+        /** Volume, brightness and Do Not Disturb can change outside the app. */
         fun refresh() {
+            readBrightness()
             val maximum = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             mutableState.update {
                 it.copy(
@@ -126,7 +171,43 @@ class DeviceControls
             )
         }
 
-        fun setBrightness(brightness: Float?) = mutableState.update { it.copy(brightness = brightness) }
+        /** Moves the phone's own brightness, the same as the system's slider. That also works in automatic mode. */
+        fun setBrightness(brightness: Float) {
+            if (writeSetting(Settings.System.SCREEN_BRIGHTNESS, BrightnessScale.toStored(brightness))) {
+                mutableState.update { it.copy(brightness = brightness) }
+            }
+        }
+
+        fun setAutoBrightness(on: Boolean) {
+            val mode =
+                if (on) {
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+                } else {
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                }
+            if (writeSetting(Settings.System.SCREEN_BRIGHTNESS_MODE, mode)) {
+                mutableState.update { it.copy(autoBrightness = on) }
+            }
+        }
+
+        private fun writeSetting(
+            name: String,
+            value: Int,
+        ): Boolean {
+            if (!Settings.System.canWrite(context)) {
+                mutableState.update { it.copy(canSetBrightness = false) }
+                return false
+            }
+            return Settings.System.putInt(context.contentResolver, name, value)
+        }
+
+        /** Opens the system screen where the user can allow this app to change the brightness. */
+        fun requestBrightnessAccess() {
+            context.startActivity(
+                Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
 
         fun setKeepAwake(on: Boolean) = mutableState.update { it.copy(keepAwake = on) }
 
@@ -161,13 +242,13 @@ class DeviceControls
             }
         }
 
-        /** Undoes what the user turned on here, so nothing stays changed after the game. */
+        /** Undoes what the user turned on here for the game. Volume and brightness stay, like with the system's sliders. */
         fun reset() {
             if (turnedOnDoNotDisturb) setDoNotDisturb(false)
             if (turnedOnMute) setMuted(false)
             if (mutableState.value.flashlight) setFlashlight(false)
             mutableState.update {
-                it.copy(brightness = null, keepAwake = false, rotationLocked = false, timerStartedAt = null)
+                it.copy(keepAwake = false, rotationLocked = false, timerStartedAt = null)
             }
         }
 

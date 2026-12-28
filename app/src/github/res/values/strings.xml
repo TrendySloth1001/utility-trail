@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The GitHub edition can go online for updates, so it words its privacy promises differently. -->
+<resources>
+    <string name="demo_data_sent">Your data sent from this phone</string>
+    <string name="demo_data_sent_body">The app goes online only for its own updates.</string>
+    <string name="privacy_no_internet">Online just to update</string>
+    <string name="privacy_summary">Utility Trail doesn\'t collect, upload, sell, share or forward anything about you or your phone. It goes online only to get its own updates from GitHub, when you ask or if you turn on automatic checks. There are no accounts, ads or trackers.</string>
+</resources>

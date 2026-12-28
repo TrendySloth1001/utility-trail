@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,22 +63,32 @@ internal fun ControlsTab(
                     modifier = Modifier.width(SideChipWidth),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                LevelSlider(
+            if (controls.canSetBrightness) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    LevelSlider(
+                        icon = R.drawable.ic_brightness,
+                        label = stringResource(R.string.control_brightness),
+                        value = controls.brightness,
+                        onValueChange = device::setBrightness,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ToggleChip(
+                        label = stringResource(R.string.control_auto),
+                        description = stringResource(R.string.control_brightness_auto),
+                        on = controls.autoBrightness,
+                        onChange = device::setAutoBrightness,
+                        modifier = Modifier.width(SideChipWidth),
+                    )
+                }
+            } else {
+                ActionChip(
                     icon = R.drawable.ic_brightness,
-                    label = stringResource(R.string.control_brightness),
-                    value = controls.brightness ?: DEFAULT_BRIGHTNESS,
-                    // Zero can turn the screen fully dark on some phones.
-                    onValueChange = { device.setBrightness(it.coerceAtLeast(MIN_BRIGHTNESS)) },
-                    active = controls.brightness != null,
-                    modifier = Modifier.weight(1f),
-                )
-                ToggleChip(
-                    label = stringResource(R.string.control_auto),
-                    description = stringResource(R.string.control_brightness_auto),
-                    on = controls.brightness == null,
-                    onChange = { auto -> device.setBrightness(if (auto) null else DEFAULT_BRIGHTNESS) },
-                    modifier = Modifier.width(SideChipWidth),
+                    label = stringResource(R.string.control_brightness_allow),
+                    onClick = {
+                        actions.close()
+                        device.requestBrightnessAccess()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -217,5 +228,3 @@ private fun MusicButtons(
 }
 
 private val SideChipWidth = 60.dp
-private const val DEFAULT_BRIGHTNESS = 0.5f
-private const val MIN_BRIGHTNESS = 0.02f

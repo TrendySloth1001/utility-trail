@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.utilitytrail.app.R
 import com.utilitytrail.app.core.model.InstalledApp
+import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
 import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
@@ -25,11 +26,19 @@ data class PanelState(
 enum class PanelTab(
     @param:StringRes val title: Int,
     @param:DrawableRes val icon: Int,
+    /** Null for the tab that is always there. */
+    val section: PanelSection? = null,
 ) {
     Apps(R.string.panel_apps, R.drawable.ic_apps),
-    Controls(R.string.panel_controls, R.drawable.ic_settings),
-    Stats(R.string.panel_stats, R.drawable.ic_stats),
-    Clipboard(R.string.panel_clipboard, R.drawable.ic_clipboard),
+    Controls(R.string.panel_controls, R.drawable.ic_settings, PanelSection.Controls),
+    Stats(R.string.panel_stats, R.drawable.ic_stats, PanelSection.Stats),
+    Clipboard(R.string.panel_clipboard, R.drawable.ic_clipboard, PanelSection.Clipboard),
+    ;
+
+    companion object {
+        fun shownFor(settings: SidebarSettings): List<PanelTab> =
+            entries.filter { it.section == null || it.section !in settings.hiddenSections }
+    }
 }
 
 class PanelActions(

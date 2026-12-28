@@ -1,29 +1,19 @@
 package com.utilitytrail.app.feature.sidebar.overlay.panel
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +22,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,13 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import com.utilitytrail.app.R
 import com.utilitytrail.app.core.designsystem.theme.Sizes
 import com.utilitytrail.app.core.designsystem.theme.Spacing
 import com.utilitytrail.app.core.model.InstalledApp
@@ -81,6 +66,7 @@ fun SidebarPanel(
         val installed = actions.loadApps().associateBy { it.packageName }
         value = state.settings.shortcuts.mapNotNull(installed::get)
     }
+    val transition = rememberTransition(visible, label = "panel")
     var expanded by remember { mutableStateOf(false) }
     val settings = state.settings
     // The arc folds away while the full panel grows out of the same edge.
@@ -91,7 +77,7 @@ fun SidebarPanel(
     )
     if (settings.panelLayout == PanelLayout.Arc && expansion < 1f) {
         ArcPanel(
-            transition = rememberTransition(visible, label = "arc"),
+            transition = transition,
             apps = apps,
             settings = settings,
             actions = actions,
@@ -102,55 +88,29 @@ fun SidebarPanel(
         if (!expanded) return
     }
     val onLeft = state.settings.side == SidebarSide.Left
-    val fromEdge = { width: Int -> if (onLeft) -width / 3 else width / 3 }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(visibleState = visible, enter = fadeIn(), exit = fadeOut()) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = settings.dim))
-                        .clickable(
-                            interactionSource = null,
-                            indication = null,
-                            onClickLabel = stringResource(R.string.sidebar_close),
-                            onClick = actions.close,
-                        ),
-            )
-        }
-        AnimatedVisibility(
-            visibleState = visible,
-            enter = slideInHorizontally(initialOffsetX = fromEdge) + fadeIn(),
-            exit = slideOutHorizontally(targetOffsetX = fromEdge) + fadeOut(),
-            modifier =
-                Modifier
-                    .align(if (onLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
-                    .padding(Spacing.medium)
-                    .graphicsLayer {
-                        if (settings.panelLayout != PanelLayout.Arc) return@graphicsLayer
-                        alpha = expansion
-                        scaleX = SMALLEST_PANEL + (1 - SMALLEST_PANEL) * expansion
-                        scaleY = scaleX
-                        transformOrigin = TransformOrigin(if (onLeft) 0f else 1f, 0.5f)
-                    },
+    PanelDrawer(
+        transition = transition,
+        settings = settings,
+        onClose = actions.close,
+        expansion = { if (settings.panelLayout == PanelLayout.Arc) expansion else 1f },
+    ) {
+        // Grows from the screen edge when the slim panel turns into the full one.
+        Box(
+            Modifier.animateContentSize(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                alignment = if (onLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight,
+            ),
         ) {
-            Surface(
-                modifier = Modifier.animateContentSize(),
-                shape = MaterialTheme.shapes.large,
-                color = panelColor(settings).copy(alpha = settings.panelOpacity),
-                // Keeps the edge visible over dark scenes.
-                border = BorderStroke(Sizes.divider, MaterialTheme.colorScheme.onSurface.copy(alpha = EDGE_OPACITY)),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
-                if (state.settings.panelLayout == PanelLayout.Slim && !expanded) {
-                    SlimPanel(apps = apps.orEmpty(), settings = settings, actions = actions, onExpand = {
-                        expanded =
-                            true
-                    })
-                } else {
-                    FullPanel(apps = apps, state = state, actions = actions, onLeft = onLeft)
-                }
+            if (settings.panelLayout == PanelLayout.Slim && !expanded) {
+                SlimPanel(
+                    apps = apps.orEmpty(),
+                    settings = settings,
+                    actions = actions,
+                    onExpand = { expanded = true },
+                )
+            } else {
+                FullPanel(apps = apps, state = state, actions = actions, onLeft = onLeft)
             }
         }
     }
@@ -163,15 +123,19 @@ private fun FullPanel(
     actions: PanelActions,
     onLeft: Boolean,
 ) {
-    var tab by remember { mutableStateOf(state.startTab) }
+    val tabs = PanelTab.shownFor(state.settings)
+    var chosen by remember { mutableStateOf(state.startTab) }
+    // The tab used last may have been left out since.
+    val tab = chosen.takeIf { it in tabs } ?: PanelTab.Apps
     val select = { selected: PanelTab ->
-        tab = selected
+        chosen = selected
         actions.onTabChange(selected)
     }
 
     Row(modifier = Modifier.width(Sizes.panelWidth).heightIn(max = Sizes.panelHeight)) {
         // Tabs sit next to the screen edge, within reach of the thumb.
-        if (onLeft) TabRail(selected = tab, onSelect = select)
+        val showRail = tabs.size > 1
+        if (showRail && onLeft) TabRail(tabs, selected = tab, onSelect = select)
         Column(
             modifier = Modifier.weight(1f).fillMaxHeight().padding(Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -184,12 +148,13 @@ private fun FullPanel(
                 PanelTab.Clipboard -> ClipsTab(clips = state.clips, actions = actions)
             }
         }
-        if (!onLeft) TabRail(selected = tab, onSelect = select)
+        if (showRail && !onLeft) TabRail(tabs, selected = tab, onSelect = select)
     }
 }
 
 @Composable
 private fun TabRail(
+    tabs: List<PanelTab>,
     selected: PanelTab,
     onSelect: (PanelTab) -> Unit,
 ) {
@@ -203,7 +168,7 @@ private fun TabRail(
                 ).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall, Alignment.CenterVertically),
     ) {
-        PanelTab.entries.forEach { tab ->
+        tabs.forEach { tab ->
             val isSelected = tab == selected
             val container by animateColorAsState(
                 targetValue = MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 1f else 0f),
@@ -241,5 +206,3 @@ internal fun panelColor(settings: SidebarSettings): Color =
 /** Quiet background for blocks inside the panel; it follows the panel's transparency. */
 internal const val BLOCK_OPACITY = 0.07f
 private const val EXPAND_MILLIS = 220
-private const val SMALLEST_PANEL = 0.8f
-private const val EDGE_OPACITY = 0.1f

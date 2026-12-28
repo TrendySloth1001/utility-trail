@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
@@ -37,6 +38,20 @@ class DataStoreSettingsRepository
             dataStore.edit { it[Keys.IntroSeen] = true }
         }
 
+        override suspend fun setAutoUpdateCheck(enabled: Boolean) {
+            dataStore.edit { it[Keys.AutoUpdateCheck] = enabled }
+        }
+
+        override suspend fun setUpdateChecked(
+            atMillis: Long,
+            latestVersion: String,
+        ) {
+            dataStore.edit {
+                it[Keys.LastUpdateCheck] = atMillis
+                it[Keys.LatestVersion] = latestVersion
+            }
+        }
+
         private fun Preferences.toAppSettings(): AppSettings {
             val defaults = AppSettings()
             return AppSettings(
@@ -44,6 +59,9 @@ class DataStoreSettingsRepository
                     ThemeMode.entries.find { it.storedValue == this[Keys.ThemeMode] } ?: defaults.themeMode,
                 dynamicColor = this[Keys.DynamicColor] ?: defaults.dynamicColor,
                 introSeen = this[Keys.IntroSeen] ?: defaults.introSeen,
+                autoUpdateCheck = this[Keys.AutoUpdateCheck] ?: defaults.autoUpdateCheck,
+                lastUpdateCheck = this[Keys.LastUpdateCheck] ?: defaults.lastUpdateCheck,
+                latestVersion = this[Keys.LatestVersion],
             )
         }
 
@@ -51,6 +69,9 @@ class DataStoreSettingsRepository
             val ThemeMode = stringPreferencesKey("theme_mode")
             val DynamicColor = booleanPreferencesKey("dynamic_color")
             val IntroSeen = booleanPreferencesKey("intro_seen")
+            val AutoUpdateCheck = booleanPreferencesKey("auto_update_check")
+            val LastUpdateCheck = longPreferencesKey("last_update_check")
+            val LatestVersion = stringPreferencesKey("latest_version")
         }
     }
 

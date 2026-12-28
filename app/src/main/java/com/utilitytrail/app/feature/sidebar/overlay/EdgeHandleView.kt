@@ -46,6 +46,15 @@ class EdgeHandleView(
     /** Fades and grows a new shape in, so switching between the two doesn't jump. */
     private var reveal = 1f
 
+    /** While the panel is open it shows the handle in its own side. */
+    var handedOver = false
+        set(value) {
+            if (field == value) return
+            field = value
+            animate(from = presence, to = if (value) 0f else 1f) { presence = it }
+        }
+    private var presence = 1f
+
     /** Grows the button a little while it is held. */
     private var lift = 0f
 
@@ -86,7 +95,7 @@ class EdgeHandleView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val opacity = (if (gesture == Gesture.Dragging) 1f else settings.handleOpacity) * reveal
+        val opacity = (if (gesture == Gesture.Dragging) 1f else settings.handleOpacity) * reveal * presence
         if (floating) {
             painter.drawFloating(
                 canvas = canvas,

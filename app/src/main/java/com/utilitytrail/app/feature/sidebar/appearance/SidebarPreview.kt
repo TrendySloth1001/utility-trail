@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +51,8 @@ import com.utilitytrail.app.core.model.SidebarSide
 import com.utilitytrail.app.feature.sidebar.overlay.EdgeHandleView
 import com.utilitytrail.app.feature.sidebar.overlay.HandlePainter
 import com.utilitytrail.app.feature.sidebar.overlay.panel.ArcFan
+import com.utilitytrail.app.feature.sidebar.overlay.panel.DrawerShape
+import com.utilitytrail.app.feature.sidebar.overlay.panel.GripMark
 import com.utilitytrail.app.feature.sidebar.overlay.panel.arcMetrics
 import com.utilitytrail.app.feature.sidebar.overlay.panel.panelColor
 
@@ -107,17 +110,9 @@ fun SidebarPreview(
                         PanelPreview(
                             settings = settings,
                             shortcuts = shortcuts,
-                            modifier = Modifier.align(edge).padding(horizontal = Spacing.extraLarge),
+                            modifier = Modifier.align(edge),
                         )
                     }
-                }
-                // The arc's ring takes the place of the handle.
-                if (settings.panelLayout != PanelLayout.Arc) {
-                    HandleDrawing(
-                        settings = settings,
-                        height = EdgeHandleView.HEIGHT.dp * settings.handleSize.scale,
-                        modifier = Modifier.align(edge),
-                    )
                 }
             }
         }
@@ -162,15 +157,44 @@ private fun PanelPreview(
     val colors = MaterialTheme.colorScheme
     val columns = if (settings.panelLayout == PanelLayout.Slim) 1 else 3
     val slots = List(columns * PREVIEW_ROWS) { shortcuts.getOrNull(it) }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.compact),
-        modifier =
-            modifier
-                .clip(MaterialTheme.shapes.medium)
-                .background(panelColor(settings).copy(alpha = settings.panelOpacity))
-                .border(Sizes.divider, colors.onSurface.copy(alpha = 0.1f), MaterialTheme.shapes.medium)
-                .padding(Spacing.compact),
+    val onLeft = settings.side == SidebarSide.Left
+    val handleHeight = EdgeHandleView.HEIGHT.dp * settings.handleSize.scale
+    // The same drawer as the real one, with the handle set into its side.
+    val shape = DrawerShape(onLeft, Spacing.medium, handleHeight + Spacing.medium) { it / 2 }
+    Box(
+        modifier
+            .clip(shape)
+            .background(panelColor(settings).copy(alpha = settings.panelOpacity))
+            .border(Sizes.divider, colors.onSurface.copy(alpha = 0.1f), shape),
     ) {
+        GripMark(
+            settings = settings,
+            height = handleHeight,
+            modifier = Modifier.align(if (onLeft) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft),
+        )
+        PanelPreviewApps(
+            settings,
+            slots,
+            columns,
+            Modifier.absolutePadding(
+                left = Spacing.compact + if (onLeft) 0.dp else DrawerShape.GripWidth,
+                right = Spacing.compact + if (onLeft) DrawerShape.GripWidth else 0.dp,
+                top = Spacing.compact,
+                bottom = Spacing.compact,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun PanelPreviewApps(
+    settings: SidebarSettings,
+    slots: List<String?>,
+    columns: Int,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.compact), modifier = modifier) {
         slots.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.compact)) {
                 row.forEach { packageName ->

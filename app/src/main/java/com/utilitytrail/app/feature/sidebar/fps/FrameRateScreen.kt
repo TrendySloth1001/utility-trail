@@ -73,7 +73,7 @@ fun FrameRateRoute(
         onSetUpShizuku = {
             when (setup.shizuku) {
                 ShizukuStatus.NotInstalled -> {
-                    // Opens in the browser; this app has no internet access.
+                    // Opens in the browser.
                     context.open(Intent(Intent.ACTION_VIEW, "https://shizuku.rikka.app/".toUri()))
                 }
 

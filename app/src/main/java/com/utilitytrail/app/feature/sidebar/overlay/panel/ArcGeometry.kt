@@ -67,6 +67,16 @@ internal class ArcGeometry(
     /** 1 within reach, fading to 0 for tiles that turn out of view. */
     fun visibility(angle: Float): Float = 1f - ((abs(angle) - reach) / FADE).coerceIn(0f, 1f)
 
+    /** The tile in view closest to the direction [angle], or null if that points at none. */
+    fun toward(
+        angle: Float,
+        rotation: Float,
+    ): Int? =
+        (0 until count)
+            .filter { visibility(angle(it, rotation)) > MOSTLY_VISIBLE }
+            .minByOrNull { abs(angle(it, rotation) - angle) }
+            ?.takeIf { abs(angle(it, rotation) - angle) <= max(step / 2, AIM_REACH) }
+
     /** Whether a tile covers the point of the arc at [angle]. */
     fun isCovered(
         angle: Float,
@@ -94,6 +104,8 @@ internal class ArcGeometry(
         private const val WIDEST_REACH = 78f
         private const val EDGE_SPACING = 0.6f
         private const val FADE = 14f
+        private const val MOSTLY_VISIBLE = 0.5f
+        private const val AIM_REACH = 20f
         private const val WIDEST_STEP = 48f
         private const val COVER = 0.62f
         private const val SPACING = 1.1f

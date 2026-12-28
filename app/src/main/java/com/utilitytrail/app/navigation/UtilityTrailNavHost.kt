@@ -15,6 +15,7 @@ import com.utilitytrail.app.feature.sidebar.appearance.AppearanceRoute
 import com.utilitytrail.app.feature.sidebar.fps.FrameRateRoute
 import com.utilitytrail.app.feature.sidebar.picker.GamesRoute
 import com.utilitytrail.app.feature.sidebar.picker.ShortcutsRoute
+import com.utilitytrail.app.feature.update.UpdateRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,6 +42,9 @@ data object Appearance
 @Serializable
 data object FrameRate
 
+@Serializable
+data object Updates
+
 @Composable
 fun UtilityTrailNavHost(
     showIntro: Boolean,
@@ -63,6 +67,7 @@ fun UtilityTrailNavHost(
                 onOpenGames = dropUnlessResumed { navController.navigate(Games) },
                 onOpenAppearance = dropUnlessResumed { navController.navigate(Appearance) },
                 onOpenFrameRate = dropUnlessResumed { navController.navigate(FrameRate) },
+                onOpenUpdates = dropUnlessResumed { navController.navigate(Updates) },
             )
         }
         composable<Onboarding> {
@@ -85,7 +90,11 @@ fun UtilityTrailNavHost(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpenPrivacyPolicy = dropUnlessResumed { navController.navigate(PrivacyPolicy) },
                 onOpenIntro = dropUnlessResumed { navController.navigate(Onboarding) },
+                onOpenUpdates = dropUnlessResumed { navController.navigate(Updates) },
             )
+        }
+        composable<Updates> {
+            UpdateRoute(onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<Shortcuts> {
             ShortcutsRoute(onBack = dropUnlessResumed { navController.popBackStack() })

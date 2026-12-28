@@ -57,9 +57,11 @@ import com.utilitytrail.app.core.model.HandleSize
 import com.utilitytrail.app.core.model.HandleStyle
 import com.utilitytrail.app.core.model.IconSize
 import com.utilitytrail.app.core.model.PanelLayout
+import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.PanelTheme
 import com.utilitytrail.app.core.model.SidebarAccent
 import com.utilitytrail.app.core.model.SidebarSettings
+import com.utilitytrail.app.feature.sidebar.overlay.panel.PanelTab
 
 @Composable
 fun AppearanceRoute(
@@ -136,6 +138,25 @@ internal fun AppearanceContent(
                             )
                         },
                         onSelect = { size -> onUpdate { it.copy(iconSize = size) } },
+                    )
+                }
+            }
+            SectionLabel(text = stringResource(R.string.appearance_sections))
+            Tile {
+                PanelTab.entries.forEach { tab ->
+                    val section = tab.section ?: return@forEach
+                    val shown = section !in settings.hiddenSections
+                    TileRow(
+                        title = stringResource(tab.title),
+                        body = stringResource(section.description),
+                        trailing = { RowSwitch(checked = shown) },
+                        modifier =
+                            Modifier.toggleable(value = shown, role = Role.Switch) { on ->
+                                onUpdate {
+                                    val hidden = it.hiddenSections
+                                    it.copy(hiddenSections = if (on) hidden - section else hidden + section)
+                                }
+                            },
                     )
                 }
             }
@@ -237,6 +258,14 @@ internal fun AppearanceContent(
     }
 }
 
+private val PanelSection.description: Int
+    @StringRes get() =
+        when (this) {
+            PanelSection.Controls -> R.string.section_controls_body
+            PanelSection.Stats -> R.string.section_stats_body
+            PanelSection.Clipboard -> R.string.section_clipboard_body
+        }
+
 @Composable
 private fun OptionsTile(content: @Composable ColumnScope.() -> Unit) {
     Tile {
@@ -321,6 +350,15 @@ private fun ArcOptions(
             label = { stringResource(if (it) R.string.arc_haptics_on else R.string.arc_haptics_off) },
             onSelect = { haptics -> onUpdate { it.copy(arcHaptics = haptics) } },
         )
+    }
+    Option(R.string.arc_swipe) {
+        ChoiceRow(
+            options = listOf(false, true),
+            selected = settings.arcSwipe,
+            label = { stringResource(if (it) R.string.arc_swipe_on else R.string.arc_swipe_off) },
+            onSelect = { swipe -> onUpdate { it.copy(arcSwipe = swipe) } },
+        )
+        Hint(R.string.arc_swipe_body)
     }
 }
 

@@ -2,10 +2,12 @@ package com.utilitytrail.app.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.utilitytrail.app.BuildConfig
 import com.utilitytrail.app.core.data.AppsRepository
 import com.utilitytrail.app.core.data.SidebarRepository
 import com.utilitytrail.app.core.model.InstalledApp
 import com.utilitytrail.app.core.model.SidebarSettings
+import com.utilitytrail.app.core.update.AppUpdater
 import com.utilitytrail.app.feature.sidebar.FloatingAppLauncher
 import com.utilitytrail.app.feature.sidebar.SidebarPermissions
 import com.utilitytrail.app.feature.sidebar.SidebarStarter
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -45,7 +48,10 @@ class HomeViewModel
         private val starter: SidebarStarter,
         private val frameRateAccess: FrameRateAccess,
         launcher: FloatingAppLauncher,
+        updater: AppUpdater,
     ) : ViewModel() {
+        val newerVersion = if (BuildConfig.SELF_UPDATE) updater.newerVersion else flowOf(null)
+
         private val device = MutableStateFlow<DeviceState?>(null)
 
         /** Null while loading. */

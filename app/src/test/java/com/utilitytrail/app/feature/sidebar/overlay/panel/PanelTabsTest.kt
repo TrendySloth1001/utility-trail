@@ -1,12 +1,15 @@
 package com.utilitytrail.app.feature.sidebar.overlay.panel
 
+import android.provider.Settings
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,15 +19,18 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.utilitytrail.app.core.designsystem.theme.UtilityTrailTheme
+import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.SidebarSettings
 import com.utilitytrail.app.feature.sidebar.controls.ControlsState
 import com.utilitytrail.app.feature.sidebar.controls.DeviceControls
+import com.utilitytrail.app.feature.sidebar.controls.allowBrightness
 import com.utilitytrail.app.feature.sidebar.stats.PerformanceSample
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class PanelTabsTest {
@@ -95,8 +101,50 @@ class PanelTabsTest {
     }
 
     @Test
-    fun `sliders can be set by screen readers`() {
+    fun `leaves out tools the user turned off`() {
         val controls = DeviceControls(RuntimeEnvironment.getApplication())
+        val settings = mutableStateOf(SidebarSettings(hiddenSections = setOf(PanelSection.Stats)))
+        composeRule.setContent {
+            UtilityTrailTheme {
+                SidebarPanel(
+                    visible = MutableTransitionState(true),
+                    state = PanelState(settings.value, stats, ControlsState(), emptyList(), null, PanelTab.Stats),
+                    actions = actions(controls),
+                )
+            }
+        }
+
+        // It was used last, but is gone, so the apps open.
+        composeRule.onNodeWithContentDescription("Stats").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Apps").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Clipboard").assertIsDisplayed()
+
+        // With only the apps left there is nothing to switch between.
+        settings.value = SidebarSettings(hiddenSections = PanelSection.entries.toSet())
+        composeRule.onNodeWithContentDescription("Apps").assertDoesNotExist()
+        composeRule.onNodeWithText("Apps").assertIsDisplayed()
+    }
+
+    @Test
+    fun `asks for access before showing the brightness slider`() {
+        val controls = DeviceControls(RuntimeEnvironment.getApplication())
+        composeRule.setContent {
+            UtilityTrailTheme {
+                ControlsTab(PanelState(SidebarSettings(), stats, ControlsState(), emptyList(), null), actions(controls))
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Brightness").assertDoesNotExist()
+        composeRule.onNodeWithText("Allow brightness control").performClick()
+
+        val opened = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertThat(opened.action).isEqualTo(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+    }
+
+    @Test
+    fun `sliders can be set by screen readers`() {
+        RuntimeEnvironment.getApplication().allowBrightness(true)
+        val controls = DeviceControls(RuntimeEnvironment.getApplication()).apply { refresh() }
         composeRule.setContent {
             val state by controls.state.collectAsState()
             UtilityTrailTheme {

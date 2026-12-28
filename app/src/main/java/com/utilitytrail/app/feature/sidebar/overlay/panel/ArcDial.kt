@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -85,15 +86,19 @@ internal class ArcDial(
     }
 }
 
-/** Turns [dial] by dragging around [center]. A touch while it spins only stops it. */
+/**
+ * Turns [dial] by dragging around [center]. A touch while it spins only stops it. With [aim], a swipe outward opens the
+ * app it points at.
+ */
 internal fun Modifier.turnsDial(
     dial: ArcDial,
     center: Offset,
     onLeft: Boolean,
     radius: Float,
+    aim: ArcAim? = null,
 ): Modifier =
-    pointerInput(dial, center, onLeft, radius) {
-        if (!dial.geometry.canTurn) return@pointerInput
+    pointerInput(dial, center, onLeft, radius, aim) {
+        if (!dial.geometry.canTurn && aim == null) return@pointerInput
         awaitEachGesture {
             // Initial, to get the touch before the app under the finger does.
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -114,7 +119,20 @@ internal fun Modifier.turnsDial(
             }
             val start =
                 if (caught) down else awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-            if (start != null) {
+            if (start == null) return@awaitEachGesture
+            if (aim != null && !caught && aim.startsWith(down.position - center, start.position - down.position)) {
+                try {
+                    aim.follow(start.position - down.position)
+                    val lifted =
+                        drag(start.id) {
+                            aim.follow(it.position - down.position)
+                            it.consume()
+                        }
+                    if (lifted) aim.release()
+                } finally {
+                    aim.cancel()
+                }
+            } else if (dial.geometry.canTurn) {
                 tracker.addDataPoint(start.uptimeMillis, dial.rotation)
                 val lifted = drag(start.id) { turn(it) }
                 dial.release(if (lifted) tracker.calculateVelocity() else 0f)
@@ -149,6 +167,19 @@ internal fun DialClicks(
         snapshotFlow { dial.geometry.stop(dial.rotation) }
             .drop(1)
             .collect { stop -> view.click(isStart = dial.geometry.isStart(stop)) }
+    }
+}
+
+/** A click for each app a swipe comes to point at. */
+@Composable
+internal fun AimClicks(
+    aim: ArcAim?,
+    enabled: Boolean,
+) {
+    val view = LocalView.current
+    LaunchedEffect(aim, enabled) {
+        if (aim == null || !enabled) return@LaunchedEffect
+        snapshotFlow { aim.target }.filterNotNull().collect { view.click(isStart = false) }
     }
 }
 

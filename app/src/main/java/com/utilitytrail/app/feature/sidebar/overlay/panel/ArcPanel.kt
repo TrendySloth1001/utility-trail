@@ -3,8 +3,11 @@ package com.utilitytrail.app.feature.sidebar.overlay.panel
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -27,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.utilitytrail.app.R
 import com.utilitytrail.app.core.designsystem.component.AppIcon
 import com.utilitytrail.app.core.designsystem.theme.Sizes
@@ -90,6 +95,16 @@ internal fun ArcPanel(
         val center = metrics.fit(HandleGeometry(screen, density.density).center(settings), screen)
         val dial = remember(apps?.size, metrics.radius, metrics.tile) { ArcDial(metrics.geometry, scope) }
         DialClicks(dial, enabled = settings.arcHaptics)
+        val openAt by rememberUpdatedState { index: Int ->
+            apps?.getOrNull(index)?.let { actions.openApp(it.packageName) }
+        }
+        val aim =
+            remember(dial, onLeft, settings.arcSwipe, apps.isNullOrEmpty()) {
+                if (!settings.arcSwipe || apps.isNullOrEmpty()) return@remember null
+                val minimum = with(density) { Sizes.arcSwipe.toPx() }
+                ArcAim(dial, onLeft, metrics.radius, minimum) { openAt(it) }
+            }
+        AimClicks(aim, enabled = settings.arcHaptics)
 
         Box(
             contentAlignment = AbsoluteAlignment.TopLeft,
@@ -102,7 +117,7 @@ internal fun ArcPanel(
                         indication = null,
                         onClickLabel = stringResource(R.string.sidebar_close),
                         onClick = actions.close,
-                    ).turnsDial(dial, center, onLeft, metrics.radius),
+                    ).turnsDial(dial, center, onLeft, metrics.radius, aim),
         ) {
             ArcFan(
                 settings = settings,
@@ -119,6 +134,7 @@ internal fun ArcPanel(
                     val shown = { progress * (1 - expansion()) }
                     shown
                 },
+                aimedAt = { aim?.target },
                 onOpenApp = actions.openApp,
                 onAddApps = actions.editShortcuts,
                 onExpand = onExpand,
@@ -180,6 +196,8 @@ internal fun ArcFan(
     hubProgress: () -> Float,
     tileProgress: @Composable (index: Int) -> () -> Float,
     modifier: Modifier = Modifier,
+    /** The app a swipe points at now. */
+    aimedAt: () -> Int? = { null },
     onOpenApp: ((packageName: String) -> Unit)? = null,
     onAddApps: (() -> Unit)? = null,
     onExpand: (() -> Unit)? = null,
@@ -204,6 +222,7 @@ internal fun ArcFan(
                 val angle = { metrics.geometry.angle(index, rotation()) }
                 val inView by remember(metrics) { derivedStateOf { metrics.geometry.visibility(angle()) > 0f } }
                 val progress = tileProgress(index)
+                val aimed by remember { derivedStateOf { aimedAt() == index } }
                 if (inView) {
                     ArcTile(
                         settings = settings,
@@ -212,6 +231,7 @@ internal fun ArcFan(
                         center = center,
                         angle = angle,
                         progress = progress,
+                        aimed = aimed,
                         onClick = onOpenApp?.let { open -> { open(app.packageName) } },
                         modifier = Modifier.semantics { contentDescription = app.label },
                     ) {
@@ -281,15 +301,22 @@ private fun ArcTile(
     progress: () -> Float,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    aimed: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val growth by animateFloatAsState(
+        targetValue = if (aimed) AIMED_TILE else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "aimed",
+    )
     // Round without a tile, so the press effect matches the icon.
     val shape = if (settings.arcTiles) MaterialTheme.shapes.medium else CircleShape
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
+                .zIndex(growth)
                 .absoluteOffset {
                     // Tiles start at the hub and swing out to their place.
                     val out = progress()
@@ -299,7 +326,7 @@ private fun ArcTile(
                 }.graphicsLayer {
                     val out = progress()
                     alpha = out.coerceIn(0f, 1f) * metrics.geometry.visibility(angle())
-                    scaleX = SMALLEST_TILE + (1 - SMALLEST_TILE) * out
+                    scaleX = (SMALLEST_TILE + (1 - SMALLEST_TILE) * out) * growth
                     scaleY = scaleX
                 }.size(metrics.tile)
                 .clip(shape)
@@ -340,6 +367,7 @@ private fun ArcHub(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
+                .zIndex(1f)
                 .absoluteOffset {
                     val half = metrics.hub.toPx() / 2
                     IntOffset((center.x - half).roundToInt(), (center.y - half).roundToInt())
@@ -383,6 +411,7 @@ private const val CLOSE_MILLIS = 150
 private const val STAGGER_MILLIS = 28
 private const val MAX_STAGGERED = 6
 private const val SMALLEST_TILE = 0.4f
+private const val AIMED_TILE = 1.35f
 private const val TILE_EDGE_OPACITY = 0.12f
 private const val BAND_OPACITY = 0.7f
 private const val TRACK_OPACITY = 0.45f

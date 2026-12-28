@@ -226,7 +226,7 @@ class SidebarOverlay(
 
     private fun geometry() = HandleGeometry(screenSize().let { Size(it.x.toFloat(), it.y.toFloat()) }, density)
 
-    /** The handle's window also carries out brightness, keep-awake and rotation lock, because it stays up the whole time. */
+    /** The handle's window also carries out keep-awake and rotation lock, because it stays up the whole time. */
     @SuppressLint("RtlHardcoded") // The user picks a physical place, whatever the reading direction.
     private fun handleParams(): LayoutParams {
         val geometry = geometry()
@@ -243,7 +243,6 @@ class SidebarOverlay(
             gravity = Gravity.TOP or Gravity.LEFT
             x = left.toInt()
             y = (center.y - size.height / 2).toInt()
-            screenBrightness = controls.brightness ?: LayoutParams.BRIGHTNESS_OVERRIDE_NONE
             if (controls.rotationLocked) screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
             if (controls.keepAwake) flags = flags or LayoutParams.FLAG_KEEP_SCREEN_ON
         }
@@ -255,6 +254,8 @@ class SidebarOverlay(
         if (panel != null) return
         onUserAction()
         dependencies.controls.refresh()
+        dependencies.controls.followBrightness(true)
+        handle?.handedOver = settings.value.floatingAt == null
         val startTab = lastTab
         val visible = MutableTransitionState(false).apply { targetState = true }
         val close = { visible.targetState = false }
@@ -294,8 +295,11 @@ class SidebarOverlay(
     }
 
     private fun closePanel() {
+        if (panel == null) return
+        dependencies.controls.followBrightness(false)
         panel?.remove()
         panel = null
+        handle?.handedOver = false
     }
 
     // Clipboard

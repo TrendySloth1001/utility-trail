@@ -165,6 +165,64 @@ class ArcPanelTest {
         assertThat(dragDegrees(Offset(100f, 0f), Offset(10f, 0f), onLeft = true, radius = 100f)).isEqualTo(0f)
     }
 
+    @Test
+    fun `a swipe from the middle opens the app it points at`() {
+        show(count = 3, swipe = true)
+
+        swipeToward("App 2")
+
+        assertThat(opened).containsExactly("app2")
+    }
+
+    @Test
+    fun `sliding back cancels the swipe`() {
+        show(count = 3, swipe = true)
+        val middle = middle() - InsideEdge
+        val toward = center("App 0") - middle
+
+        composeRule.onRoot().performTouchInput {
+            down(middle)
+            moveBy(toward / 2f)
+            moveBy(toward / -2f)
+            up()
+        }
+
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `rolling still turns the dial with swipes on`() {
+        show(count = 3, swipe = true)
+        val before = top("App 1")
+
+        turn(degrees = 48f)
+
+        assertThat(top("App 1")).isGreaterThan(before)
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun `a swipe from the middle opens nothing unless turned on`() {
+        show(count = 3)
+
+        swipeToward("App 2")
+
+        assertThat(opened).isEmpty()
+    }
+
+    private fun swipeToward(app: String) {
+        val middle = middle() - InsideEdge
+        val target = center(app)
+        composeRule.onRoot().performTouchInput { swipe(middle, middle + (target - middle) / 2f, durationMillis = 120) }
+        composeRule.waitForIdle()
+    }
+
+    private fun center(app: String) =
+        composeRule
+            .onNodeWithContentDescription(app)
+            .fetchSemanticsNode()
+            .boundsInRoot.center
+
     /** Drags slowly, so it doesn't spin on. */
     private fun turn(degrees: Float) {
         val middle = middle()
@@ -190,11 +248,17 @@ class ArcPanelTest {
 
     private fun show(
         count: Int,
+        swipe: Boolean = false,
         visible: MutableTransitionState<Boolean> = MutableTransitionState(true),
         onHidden: () -> Unit = {},
     ) {
         val apps = List(count) { InstalledApp("app$it", "App $it", isGameByDefault = false) }
-        val settings = SidebarSettings(panelLayout = PanelLayout.Arc, shortcuts = apps.map { it.packageName })
+        val settings =
+            SidebarSettings(
+                panelLayout = PanelLayout.Arc,
+                arcSwipe = swipe,
+                shortcuts = apps.map { it.packageName },
+            )
         composeRule.setContent {
             UtilityTrailTheme {
                 SidebarPanel(
@@ -220,6 +284,8 @@ class ArcPanelTest {
     }
 }
 
+/** The middle of the arc is right at the edge, where a touch would miss the screen. */
+private val InsideEdge = Offset(8f, 0f)
 private val ArcRadius = Sizes.arcRadius
 
 private class TestFrames : MonotonicFrameClock {

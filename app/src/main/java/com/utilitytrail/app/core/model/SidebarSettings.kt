@@ -27,6 +27,10 @@ data class SidebarSettings(
     val arcTrack: ArcTrack = ArcTrack.Dots,
     /** Clicks for each app that passes while the arc turns. */
     val arcHaptics: Boolean = true,
+    /** Lets a swipe from the middle of the arc toward an app open it. */
+    val arcSwipe: Boolean = false,
+    /** Tools the user left out of the full panel. */
+    val hiddenSections: Set<PanelSection> = emptySet(),
     /** Keeps live stats on screen while the panel is closed. */
     val showHud: Boolean = false,
     /** Package names in the order they appear in the panel. */
@@ -79,6 +83,15 @@ enum class HandleSize(
     Small("small", 0.7f),
     Medium("medium", 1f),
     Large("large", 1.35f),
+}
+
+/** The parts of the full panel that can be left out. The apps always stay. */
+enum class PanelSection(
+    val key: String,
+) {
+    Controls("controls"),
+    Stats("stats"),
+    Clipboard("clipboard"),
 }
 
 enum class PanelLayout(

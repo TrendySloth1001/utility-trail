@@ -12,4 +12,11 @@ interface SettingsRepository {
     suspend fun setDynamicColor(enabled: Boolean)
 
     suspend fun setIntroSeen()
+
+    suspend fun setAutoUpdateCheck(enabled: Boolean)
+
+    suspend fun setUpdateChecked(
+        atMillis: Long,
+        latestVersion: String,
+    )
 }

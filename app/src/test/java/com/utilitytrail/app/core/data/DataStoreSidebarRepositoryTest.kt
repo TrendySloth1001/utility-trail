@@ -8,6 +8,7 @@ import com.utilitytrail.app.core.model.HandleSize
 import com.utilitytrail.app.core.model.HandleStyle
 import com.utilitytrail.app.core.model.IconSize
 import com.utilitytrail.app.core.model.PanelLayout
+import com.utilitytrail.app.core.model.PanelSection
 import com.utilitytrail.app.core.model.PanelTheme
 import com.utilitytrail.app.core.model.SidebarAccent
 import com.utilitytrail.app.core.model.SidebarSettings
@@ -118,6 +119,8 @@ class DataStoreSidebarRepositoryTest {
                     arcTiles = true,
                     arcTrack = ArcTrack.Band,
                     arcHaptics = false,
+                    arcSwipe = true,
+                    hiddenSections = setOf(PanelSection.Stats, PanelSection.Clipboard),
                     handleStyle = HandleStyle.Tab,
                     handleSize = HandleSize.Large,
                     handleOpacity = 0.3f,

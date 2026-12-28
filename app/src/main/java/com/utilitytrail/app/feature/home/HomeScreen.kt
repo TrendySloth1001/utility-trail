@@ -67,10 +67,12 @@ fun HomeRoute(
     onOpenGames: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFrameRate: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val newerVersion by viewModel.newerVersion.collectAsStateWithLifecycle(initialValue = null)
     val context = LocalContext.current
 
     LifecycleResumeEffect(viewModel) {
@@ -89,6 +91,8 @@ fun HomeRoute(
         onOpenGames = onOpenGames,
         onOpenAppearance = onOpenAppearance,
         onOpenSettings = onOpenSettings,
+        newerVersion = newerVersion,
+        onOpenUpdates = onOpenUpdates,
         modifier = modifier,
     )
 }
@@ -115,6 +119,9 @@ fun HomeScreen(
     onOpenAppearance: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null if the app is up to date as far as it knows. */
+    newerVersion: String? = null,
+    onOpenUpdates: () -> Unit = {},
 ) {
     AppScaffold(
         title = stringResource(R.string.app_name),
@@ -131,6 +138,17 @@ fun HomeScreen(
     ) { innerPadding ->
         if (uiState != null) {
             ScreenColumn(innerPadding) {
+                if (newerVersion != null) {
+                    Tile(modifier = Modifier.padding(bottom = Spacing.medium)) {
+                        TileRow(
+                            title = stringResource(R.string.update_available, newerVersion),
+                            body = stringResource(R.string.update_card_body),
+                            leading = { LeadingIcon(R.drawable.ic_update, highlighted = true) },
+                            trailing = { RowChevron() },
+                            modifier = Modifier.clickable(onClick = onOpenUpdates),
+                        )
+                    }
+                }
                 SidebarCard(uiState = uiState, onEnabledChange = onEnabledChange)
                 if (!uiState.hasPermissions) {
                     SetUpSteps(uiState = uiState, onAllowOverlay = onAllowOverlay, onAllowUsage = onAllowUsage)

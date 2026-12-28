@@ -45,6 +45,49 @@ class HandlePainter(
         }
     }
 
+    /** The handle's marks alone, for the side of the open drawer. The arrow points the way it closes. */
+    fun drawInDrawer(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        side: SidebarSide,
+        style: HandleStyle,
+        accent: SidebarAccent,
+    ) {
+        mark = accent.argb
+        firstDot = if (accent == SidebarAccent.Mono) ACCENT else accent.argb
+        canvas.withSave {
+            if (side == SidebarSide.Left) canvas.scale(-1f, 1f, width / 2, height / 2)
+            // A little inward, where the swelling is widest.
+            val middle = width * 0.56f
+            when (style) {
+                HandleStyle.Line -> {
+                    color(mark, 1f)
+                    val half = height * 0.24f
+                    canvas.drawRoundRect(
+                        middle - 1.5f.dp,
+                        height / 2 - half,
+                        middle + 1.5f.dp,
+                        height / 2 + half,
+                        1.5f.dp,
+                        1.5f.dp,
+                        paint,
+                    )
+                }
+
+                HandleStyle.Dots, HandleStyle.Pill -> {
+                    // Closer together than at the edge, to stay inside the swelling.
+                    canvas.translate(0f, height * 0.15f)
+                    drawDots(canvas, middle, height * 0.7f, opacity = 1f, outlined = false)
+                }
+
+                HandleStyle.Tab -> {
+                    drawChevron(canvas, middle, height / 2, tip = 2.5f.dp)
+                }
+            }
+        }
+    }
+
     /** The round button the handle turns into away from the edges. */
     fun drawFloating(
         canvas: Canvas,
@@ -125,15 +168,25 @@ class HandlePainter(
     ) {
         color(Color.BLACK, opacity)
         canvas.drawRoundRect(width - 18.dp, height * 0.1f, width + 18.dp, height * 0.9f, 14.dp, 14.dp, paint)
+        drawChevron(canvas, width - 9.5f.dp, height / 2, tip = -2.5f.dp)
+    }
+
+    /** Points left or right, depending on the sign of [tip]. */
+    private fun drawChevron(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        tip: Float,
+    ) {
         color(mark, 1f)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2.dp
         paint.strokeCap = Paint.Cap.ROUND
         paint.strokeJoin = Paint.Join.ROUND
         path.rewind()
-        path.moveTo(width - 7.dp, height / 2 - 5.dp)
-        path.lineTo(width - 12.dp, height / 2)
-        path.lineTo(width - 7.dp, height / 2 + 5.dp)
+        path.moveTo(x - tip, y - 5.dp)
+        path.lineTo(x + tip, y)
+        path.lineTo(x - tip, y + 5.dp)
         canvas.drawPath(path, paint)
         paint.style = Paint.Style.FILL
     }

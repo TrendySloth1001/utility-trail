@@ -20,4 +20,15 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setIntroSeen() {
         settings.update { it.copy(introSeen = true) }
     }
+
+    override suspend fun setAutoUpdateCheck(enabled: Boolean) {
+        settings.update { it.copy(autoUpdateCheck = enabled) }
+    }
+
+    override suspend fun setUpdateChecked(
+        atMillis: Long,
+        latestVersion: String,
+    ) {
+        settings.update { it.copy(lastUpdateCheck = atMillis, latestVersion = latestVersion) }
+    }
 }

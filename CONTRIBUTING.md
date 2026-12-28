@@ -6,25 +6,25 @@ windows differ between phones.
 Before you open a pull request, run:
 
 ```bash
-./gradlew spotlessApply lintDebug testDebugUnitTest
+./gradlew spotlessApply lintGithubDebug testGithubDebugUnitTest
 ```
 
-Two things the project won't take: internet access, and features that promise what Android doesn't allow, such as
+Two things the project won't take: internet access for anything but the app's own updates, and features that promise what Android doesn't allow, such as
 freeing memory or raising FPS.
 
 ## Setup
 
 1. Install JDK 17 and the Android SDK.
 2. Point the build at the SDK, either with `ANDROID_HOME` or with `sdk.dir=/path/to/sdk` in `local.properties`.
-3. Run `./gradlew installDebug` with a device connected.
+3. Run `./gradlew installGithubDebug` with a device connected.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `./gradlew assembleDebug` | Build the debug APK |
-| `./gradlew testDebugUnitTest` | Run all tests, including UI tests, on the JVM |
-| `./gradlew lintDebug` | Run Android lint; warnings fail the build |
+| `./gradlew assembleGithubDebug` | Build the debug APK |
+| `./gradlew testGithubDebugUnitTest` | Run all tests, including UI tests, on the JVM |
+| `./gradlew lintGithubDebug` | Run Android lint; warnings fail the build |
 | `./gradlew spotlessApply` | Format Kotlin and Gradle files |
 
 CI runs the format check, lint, tests, and debug and release builds on every pull request.
@@ -75,7 +75,11 @@ in floating windows, live stats, quick controls and a clipboard shelf.
   This is not a public API: mode 102 is Nothing OS pop-up view and 5 is Android freeform. Other phones open the app full
   screen. Recheck it after major OS updates.
 
-The app has no internet permission. See the [privacy policy](docs/privacy-policy.md) and the
+There are two editions. `github` is the default and can update itself through `core/update`, the only code that goes
+online. `play` has neither that nor the internet permission, because the Play Store doesn't allow apps to update
+themselves. A release needs one APK as an asset; the app reads its version from the tag and its checksum from GitHub.
+
+See the [privacy policy](docs/privacy-policy.md) and the
 [Play Store checklist](docs/play-store.md).
 
 ### Design system

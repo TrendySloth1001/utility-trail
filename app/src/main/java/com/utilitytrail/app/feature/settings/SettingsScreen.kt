@@ -1,8 +1,5 @@
 package com.utilitytrail.app.feature.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -43,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.utilitytrail.app.BuildConfig
@@ -66,17 +62,20 @@ import com.utilitytrail.app.core.designsystem.theme.numericSmall
 import com.utilitytrail.app.core.designsystem.theme.supportsDynamicColor
 import com.utilitytrail.app.core.model.AppSettings
 import com.utilitytrail.app.core.model.ThemeMode
+import com.utilitytrail.app.core.openInBrowser
 
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenIntro: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val newerVersion by viewModel.newerVersion.collectAsStateWithLifecycle(initialValue = null)
 
     SettingsScreen(
         settings = settings,
@@ -86,6 +85,8 @@ fun SettingsRoute(
         onOpenLink = context::openInBrowser,
         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
         onOpenIntro = onOpenIntro,
+        newerVersion = newerVersion,
+        onOpenUpdates = onOpenUpdates.takeIf { BuildConfig.SELF_UPDATE },
         onBack = onBack,
         modifier = modifier,
     )
@@ -102,6 +103,10 @@ fun SettingsScreen(
     onOpenIntro: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null if the app is up to date as far as it knows. */
+    newerVersion: String? = null,
+    /** Null in the edition that a store updates. */
+    onOpenUpdates: (() -> Unit)? = null,
 ) {
     AppScaffold(title = stringResource(R.string.settings_title), onBack = onBack, modifier = modifier) { innerPadding ->
         if (settings != null) {
@@ -148,6 +153,11 @@ fun SettingsScreen(
                     TileDivider()
                     TileRow(
                         title = stringResource(R.string.settings_version),
+                        body =
+                            onOpenUpdates?.let {
+                                newerVersion?.let { stringResource(R.string.update_available_short, it) }
+                                    ?: stringResource(R.string.update_check)
+                            },
                         trailing = {
                             Text(
                                 text = BuildConfig.VERSION_NAME,
@@ -155,7 +165,8 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         },
-                        leading = { LeadingIcon(R.drawable.ic_layers) },
+                        leading = { LeadingIcon(R.drawable.ic_layers, highlighted = newerVersion != null) },
+                        modifier = if (onOpenUpdates == null) Modifier else Modifier.clickable(onClick = onOpenUpdates),
                     )
                     TileDivider()
                     LinkRow(
@@ -244,15 +255,6 @@ private fun OpensBrowser() {
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(Sizes.icon),
     )
-}
-
-/** The app itself has no internet access, so links open in the browser. */
-private fun Context.openInBrowser(url: String) {
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-    } catch (_: ActivityNotFoundException) {
-        // No browser on this device.
-    }
 }
 
 private const val DEVELOPER_URL = "https://github.com/TrendySloth1001"

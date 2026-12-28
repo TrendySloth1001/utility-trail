@@ -15,12 +15,19 @@ import com.utilitytrail.app.core.data.DataStoreSidebarRepository
 import com.utilitytrail.app.core.data.DeviceAppsRepository
 import com.utilitytrail.app.core.data.SettingsRepository
 import com.utilitytrail.app.core.data.SidebarRepository
+import com.utilitytrail.app.core.update.GitHubReleases
+import com.utilitytrail.app.core.update.ReleaseSource
+import com.utilitytrail.app.core.update.SystemUpdateInstaller
+import com.utilitytrail.app.core.update.UpdateInstaller
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -28,6 +35,11 @@ import javax.inject.Singleton
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class ClipsStore
+
+/** Lives as long as the app's process, for work that outlasts a screen. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ApplicationScope
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -48,7 +60,18 @@ abstract class DataModule {
     @Singleton
     abstract fun bindClipsRepository(implementation: DataStoreClipsRepository): ClipsRepository
 
+    @Binds
+    abstract fun bindReleaseSource(implementation: GitHubReleases): ReleaseSource
+
+    @Binds
+    abstract fun bindUpdateInstaller(implementation: SystemUpdateInstaller): UpdateInstaller
+
     companion object {
+        @Provides
+        @Singleton
+        @ApplicationScope
+        fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
         @Provides
         @Singleton
         fun provideSettingsDataStore(

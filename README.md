@@ -6,9 +6,9 @@
 
 **A sidebar for your games. Open WhatsApp, Instagram or any app in a floating window without leaving the match.**
 
-Made for Nothing phones, in the Nothing spirit. Free, open source, and with no internet access at all.
+Made for Nothing phones, in the Nothing spirit. Free, open source, and private: it goes online only for its own updates.
 
-**We don't collect or forward your data.** Nothing leaves your phone.
+**We don't collect or forward your data.** Nothing about you leaves your phone.
 
 [![CI](https://github.com/TrendySloth1001/utility-trail/actions/workflows/ci.yml/badge.svg)](https://github.com/TrendySloth1001/utility-trail/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE)
@@ -21,7 +21,7 @@ Made for Nothing phones, in the Nothing spirit. Free, open source, and with no i
 
 <div align="center">
 
-<img src="docs/images/arc.gif" width="800" alt="The arc opens at the screen edge, then expands into the full panel">
+<img src="docs/images/arc.gif" width="800" alt="A finger rolls the arc around, then flicks it to spin through the apps, and the arc expands into the full panel">
 
 | Anywhere on screen | Your colors |
 | :---: | :---: |
@@ -41,13 +41,15 @@ Made for Nothing phones, in the Nothing spirit. Free, open source, and with no i
 
 - **Floating apps.** Tap an app in the sidebar and it opens in a floating window over your game. Minimize it when you're
   done; the game stays open behind it.
-- **Three layouts.** *Arc* fans your apps out around the handle and spins like a dial, with a haptic click for each app, *Slim* is one thin column, and *Full* has everything in
-  tabs. The button in the middle of the arc opens the full panel.
+- **Three layouts.** *Arc* fans your apps out around the handle. Roll it like a dial, or flick it to spin, with a haptic
+  click for each app, or turn on *Swipe to open* and flick from the middle toward an app. The button in its middle opens the full panel. *Slim* is one thin column, and *Full* has
+  everything in tabs.
 - **Put it anywhere.** Hold the handle and drag it. It glides to the nearest edge, or stays exactly where you let go.
 - **Quick controls.** Volume, brightness, mute, Do Not Disturb, rotation lock, keep awake, flashlight, timer and music.
 - **Live stats.** Battery heat, CPU speed, memory, refresh rate and download speed as clean graphs, or as a small
   readout that stays on screen. Real game FPS is an [optional extra](#game-fps-optional).
 - **Clipboard shelf.** Keep up to 20 texts at hand, such as room codes.
+- **Only what you need.** Leave controls, stats or the clipboard out of the panel.
 - **Your look.** Handle style, size and color, panel color and transparency, icon size, and more.
 
 It shows only in games, or everywhere if you prefer.
@@ -59,6 +61,9 @@ It shows only in games, or everywhere if you prefer.
 2. Open Utility Trail and follow the setup: **Display over other apps** is needed to draw the sidebar, **Usage access**
    to know when a game is open.
 3. Turn on **Sidebar** and start a game.
+
+From version 0.4.0 the app can update itself: **Settings > Version**. It checks each download against the checksum GitHub
+publishes, and Android installs it only if it is signed with the same key.
 
 If Android says "Restricted setting" when you allow access, open the app's *App info* page, tap ⋮ and choose *Allow
 restricted settings*.
@@ -90,8 +95,8 @@ computer you can use [Shizuku](https://shizuku.rikka.app/) instead. This part is
 
 ## Privacy
 
-**We don't collect, upload, sell, share or forward any data.** The app has no internet permission, so it can't. There are
-no accounts, ads or trackers, and what you save stays on your phone until you uninstall. The full
+**We don't collect, upload, sell, share or forward any data.** The app goes online only to get its own updates from GitHub,
+when you ask or if you turn on automatic checks. There are no accounts, ads or trackers, and what you save stays on your phone until you uninstall. The full
 [privacy policy](docs/privacy-policy.md) lists every permission and why it's there. It's in the app too, under Settings.
 
 ## What it won't do

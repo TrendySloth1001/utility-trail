@@ -67,6 +67,7 @@
 
     <string name="control_volume">Media volume</string>
     <string name="control_brightness">Brightness</string>
+    <string name="control_brightness_allow">Allow brightness control</string>
     <string name="control_brightness_auto">Auto brightness</string>
     <string name="control_hud">Stats on screen</string>
     <string name="control_hud_short">Stats</string>
@@ -100,6 +101,10 @@
     <string name="appearance_readout">Readout</string>
     <string name="appearance_handle">Handle</string>
     <string name="appearance_layout">Layout</string>
+    <string name="appearance_sections">Tools in the full panel</string>
+    <string name="section_controls_body">Volume, brightness, music and quick switches</string>
+    <string name="section_stats_body">Live graphs of heat, speed and memory</string>
+    <string name="section_clipboard_body">Texts you saved to use again</string>
     <string name="appearance_icons">App icons</string>
     <string name="appearance_colors">Panel colors</string>
     <string name="appearance_dim">Darken the screen behind</string>
@@ -125,7 +130,7 @@
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
     <string name="layout_full">Full</string>
-    <string name="layout_full_body">Apps, controls, stats and clipboard in tabs</string>
+    <string name="layout_full_body">Your apps and tools in tabs</string>
     <string name="layout_arc">Arc</string>
     <string name="layout_arc_body">Your apps fan out around the handle. Spin them like a dial, or tap the middle for the full panel.</string>
     <string name="arc_size">Reach</string>
@@ -141,6 +146,10 @@
     <string name="arc_haptics">Clicks while turning</string>
     <string name="arc_haptics_off">Off</string>
     <string name="arc_haptics_on">On</string>
+    <string name="arc_swipe">Swipe to open</string>
+    <string name="arc_swipe_off">Off</string>
+    <string name="arc_swipe_on">On</string>
+    <string name="arc_swipe_body">Swipe from the middle toward an app and let go to open it. Slide back to cancel.</string>
     <string name="layout_slim">Slim</string>
     <string name="layout_slim_body">Just your apps in one thin column. The three dots open the rest.</string>
 
@@ -212,6 +221,45 @@
     <string name="developer_handle" translatable="false">\@TrendySloth1001</string>
     <string name="developer_bio">Most of my time goes into rethinking the flow a user actually takes through a product rather than the one we assumed.</string>
 
+    <!-- Updates, only in the GitHub edition -->
+    <string name="update_title">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Looking for updates</string>
+    <string name="update_installed">You have version %s</string>
+    <string name="update_none">You\'re up to date</string>
+    <string name="update_again">Check again</string>
+    <string name="update_available">Version %s is ready</string>
+    <string name="update_available_short">%s is available</string>
+    <string name="update_available_body">You have %1$s. The download is %2$s.</string>
+    <string name="update_card_body">See what\'s new and update</string>
+    <string name="update_now">Update now</string>
+    <string name="update_starting">Starting the download</string>
+    <string name="update_downloading">%1$s of %2$s</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_allow_title">One step, just this once</string>
+    <string name="update_allow_body">Let Utility Trail install its own updates. It goes on by itself when you come back.</string>
+    <string name="update_ready">Ready to install</string>
+    <string name="update_ready_body">Your settings stay. The sidebar comes back right after.</string>
+    <string name="update_install">Install</string>
+    <string name="update_installing">Installing</string>
+    <string name="update_installing_body">Confirm it in the window from Android</string>
+    <string name="update_failed">That didn\'t work</string>
+    <string name="update_offline">GitHub can\'t be reached. Check your connection.</string>
+    <string name="update_no_release">GitHub has no update this app can use right now.</string>
+    <string name="update_damaged">The download didn\'t match the published file, so it was deleted.</string>
+    <string name="update_not_installed">Android didn\'t install the update.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_notes">What\'s new</string>
+    <string name="update_automatic">Check automatically</string>
+    <string name="update_automatic_body">Once a day, when you open the app</string>
+    <string name="update_privacy">Updates come from this project\'s releases on GitHub, which sees your IP address like any site you visit. Nothing else about you or your phone is sent.</string>
+    <string name="update_test_build">This is a test build. The release installs next to it as its own app.</string>
+    <string name="update_open_page">Open on GitHub</string>
+    <string name="privacy_updates">Updates from GitHub</string>
+    <string name="privacy_updates_body">Only when you check, or once a day if you turn that on. GitHub sees your IP address, like any site you visit. Nothing else about you or your phone is sent.</string>
+    <string name="privacy_install">Install unknown apps</string>
+    <string name="privacy_install_body">Optional. Only used to install this app\'s own updates, after you confirm.</string>
+
     <!-- Onboarding -->
     <string name="onboarding_apps">Your apps,\nover your game</string>
     <string name="onboarding_apps_body">Reply without leaving the match</string>
@@ -253,6 +301,8 @@
     <string name="privacy_usage_body">Tells when a game is open. Nothing about your usage is stored.</string>
     <string name="privacy_dnd">Do Not Disturb access</string>
     <string name="privacy_dnd_body">Optional. Lets you switch it from the sidebar.</string>
+    <string name="privacy_brightness">Modify system settings</string>
+    <string name="privacy_brightness_body">Optional. Only used to change the screen brightness from the sidebar.</string>
     <string name="privacy_app_list">Your installed apps</string>
     <string name="privacy_app_list_body">Listed on your phone so you can pick shortcuts and games</string>
     <string name="privacy_background">Running in the background</string>
@@ -263,5 +313,5 @@
     <string name="privacy_links_body">Links such as GitHub open in your browser, where that site\'s own policy applies.</string>
     <string name="privacy_changes">Changes and questions</string>
     <string name="privacy_changes_body">Changes to this policy are public in the project on GitHub. You can ask questions there too.</string>
-    <string name="privacy_date">Last updated December 27, 2026</string>
+    <string name="privacy_date">Last updated December 28, 2026</string>
 </resources>
